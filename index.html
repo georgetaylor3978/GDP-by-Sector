@@ -1,0 +1,1894 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Canada GDP by Industry — Statistics Canada</title>
+<meta name="description" content="Interactive dashboard exploring Canada's GDP by industry sector 1997–2026, based on Statistics Canada Table 36-10-0434-03. Monthly seasonally adjusted data with drill-down by NAICS sector.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<script src="data.js"></script>
+<style>
+:root {
+  --bg: #0a0d14;
+  --bg2: #0f1420;
+  --card: #131929;
+  --card2: #1a2235;
+  --border: #1e2d4a;
+  --accent1: #3b82f6;
+  --accent2: #06b6d4;
+  --accent3: #8b5cf6;
+  --accent4: #f59e0b;
+  --accent5: #10b981;
+  --accent6: #f43f5e;
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --text3: #64748b;
+  --gold: #f59e0b;
+  --glow1: rgba(59,130,246,0.15);
+  --glow2: rgba(6,182,212,0.12);
+}
+*,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── BANNER ── */
+.banner {
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  height: 200px;
+  background: linear-gradient(135deg, #07111f 0%, #0a1628 50%, #071422 100%);
+}
+.banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  opacity: 0.55;
+  mix-blend-mode: luminosity;
+}
+.banner-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 0%, rgba(10,13,20,0.7) 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1rem;
+}
+.banner-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(1.5rem, 4vw, 2.8rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, #e2e8f0, #93c5fd, #67e8f9);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1.1;
+  text-shadow: none;
+}
+.banner-sub {
+  margin-top: 0.5rem;
+  font-size: clamp(0.75rem, 1.5vw, 0.95rem);
+  color: #94a3b8;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+
+/* ── NAV TABS ── */
+.nav-bar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(10,13,20,0.95);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 1rem;
+  overflow-x: auto;
+}
+.nav-inner {
+  display: flex;
+  gap: 0;
+  max-width: 1400px;
+  margin: 0 auto;
+  min-width: max-content;
+}
+.nav-tab {
+  padding: 0.85rem 1.2rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text3);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  background: none;
+  border-top: none; border-left: none; border-right: none;
+  text-transform: uppercase;
+}
+.nav-tab:hover { color: var(--text2); border-bottom-color: var(--border); }
+.nav-tab.active { color: var(--accent2); border-bottom-color: var(--accent2); }
+
+/* ── LAYOUT ── */
+.main { max-width: 1400px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+
+.section {
+  margin-bottom: 3.5rem;
+  scroll-margin-top: 60px;
+}
+.section-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.section-title-group {}
+.section-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent2);
+  margin-bottom: 0.3rem;
+}
+.section-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  line-height: 1.2;
+}
+.section-desc {
+  margin-top: 0.35rem;
+  font-size: 0.82rem;
+  color: var(--text3);
+  max-width: 65ch;
+}
+
+/* ── CARDS ── */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(99,179,237,0.3), transparent);
+}
+.card-glow {
+  position: absolute;
+  top: -80px; right: -80px;
+  width: 200px; height: 200px;
+  border-radius: 50%;
+  background: var(--glow1);
+  filter: blur(50px);
+  pointer-events: none;
+}
+
+.chart-wrap { position: relative; width: 100%; }
+.chart-citation {
+  margin-top: 0.75rem;
+  font-size: 0.7rem;
+  color: var(--text3);
+  text-align: right;
+  letter-spacing: 0.02em;
+}
+.chart-citation a { color: var(--accent1); text-decoration: none; }
+.chart-citation a:hover { text-decoration: underline; }
+
+/* ── KPI STRIP ── */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.kpi {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  text-align: center;
+}
+.kpi-val {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+.kpi-label {
+  font-size: 0.72rem;
+  color: var(--text3);
+  margin-top: 0.2rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.kpi-change {
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-top: 0.15rem;
+}
+.kpi-change.pos { color: var(--accent5); }
+.kpi-change.neg { color: var(--accent6); }
+
+/* ── TOGGLE BUTTONS ── */
+.toggle-group {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.toggle-btn {
+  padding: 0.35rem 0.9rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text2);
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.toggle-btn:hover { border-color: var(--accent1); color: var(--accent1); }
+.toggle-btn.active {
+  background: var(--accent1);
+  border-color: var(--accent1);
+  color: #fff;
+  box-shadow: 0 0 12px rgba(59,130,246,0.35);
+}
+.toggle-btn.cyan.active { background: var(--accent2); border-color: var(--accent2); box-shadow: 0 0 12px rgba(6,182,212,0.35); }
+.toggle-btn.purple.active { background: var(--accent3); border-color: var(--accent3); box-shadow: 0 0 12px rgba(139,92,246,0.35); }
+.toggle-btn.amber.active { background: var(--accent4); border-color: var(--accent4); box-shadow: 0 0 12px rgba(245,158,11,0.35); }
+.toggle-btn.green.active { background: var(--accent5); border-color: var(--accent5); box-shadow: 0 0 12px rgba(16,185,129,0.35); }
+
+/* ── SELECT / INPUT ── */
+.styled-select {
+  padding: 0.5rem 0.9rem;
+  border-radius: 10px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.82rem;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s;
+  font-family: 'Inter', sans-serif;
+}
+.styled-select:focus, .styled-select:hover { border-color: var(--accent1); }
+
+/* ── GRID LAYOUTS ── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.25rem; }
+@media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .grid-3 { grid-template-columns: 1fr 1fr; } }
+
+/* ── EXPLORER SPECIFIC ── */
+.explorer-controls {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--text3);
+  margin-bottom: 0.75rem;
+}
+.bc-item {
+  cursor: pointer;
+  color: var(--accent1);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.bc-item:hover { color: var(--accent2); }
+.bc-sep { color: var(--text3); }
+.bc-current { color: var(--text2); cursor: default; }
+
+.explorer-meta {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--card2);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+.explorer-meta-item { font-size: 0.78rem; }
+.explorer-meta-label { color: var(--text3); margin-right: 0.4rem; }
+.explorer-meta-val { color: var(--text); font-weight: 600; }
+
+.children-chips {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.child-chip {
+  padding: 0.25rem 0.7rem;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  color: var(--text2);
+  transition: all 0.18s;
+  background: transparent;
+}
+.child-chip:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+
+/* ── RANGE SLIDER ── */
+.range-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.range-label { font-size: 0.78rem; color: var(--text3); white-space: nowrap; }
+.range-val { font-size: 0.85rem; color: var(--accent2); font-weight: 600; min-width: 60px; }
+input[type=range] {
+  -webkit-appearance: none;
+  flex: 1;
+  height: 4px;
+  background: var(--border);
+  border-radius: 4px;
+  outline: none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--accent2);
+  cursor: pointer;
+  box-shadow: 0 0 8px rgba(6,182,212,0.5);
+}
+
+/* ── FOOTER ── */
+footer {
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+  padding: 2rem 1rem;
+  text-align: center;
+}
+.footer-inner { max-width: 1400px; margin: 0 auto; }
+.footer-links { display: flex; justify-content: center; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.footer-links a {
+  font-size: 0.82rem;
+  color: var(--accent1);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.footer-links a:hover { color: var(--accent2); }
+.footer-note { font-size: 0.72rem; color: var(--text3); line-height: 1.6; }
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.card { animation: fadeUp 0.5s ease both; }
+.section:nth-child(1) .card { animation-delay: 0.05s; }
+.section:nth-child(2) .card { animation-delay: 0.1s; }
+.section:nth-child(3) .card { animation-delay: 0.15s; }
+
+/* ── SPINNER ── */
+.loading { display: flex; align-items: center; justify-content: center; height: 200px; color: var(--text3); font-size: 0.85rem; gap: 0.75rem; }
+.spinner { width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--accent2); border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.legend-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.1rem;
+  margin-bottom: 0.75rem;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.73rem;
+  color: var(--text2);
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.legend-item.hidden { opacity: 0.35; }
+.legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+.divider { height: 1px; background: var(--border); margin: 1rem 0; opacity: 0.5; }
+
+.year-badge {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  background: rgba(6,182,212,0.12);
+  border: 1px solid rgba(6,182,212,0.3);
+  border-radius: 20px;
+  font-size: 0.72rem;
+  color: var(--accent2);
+  font-weight: 600;
+}
+</style>
+</head>
+<body>
+<!-- BANNER -->
+<header class="banner">
+  <img src="wizgrey.png" alt="GDP Dashboard Banner">
+  <div class="banner-overlay">
+    <div class="banner-title">Canada GDP by Industry</div>
+    <div class="banner-sub">Monthly GDP at Basic Prices · Seasonally Adjusted · Chained 2017 Dollars · 1997 – 2026</div>
+  </div>
+</header>
+
+<!-- NAV -->
+<nav class="nav-bar">
+  <div class="nav-inner">
+    <button class="nav-tab active" onclick="scrollTo('#s-overview')">Overview</button>
+    <button class="nav-tab" onclick="scrollTo('#s-composition')">Composition</button>
+    <button class="nav-tab" onclick="scrollTo('#s-explorer')">Industry Explorer</button>
+    <button class="nav-tab" onclick="scrollTo('#s-growth')">Growth Rates</button>
+    <button class="nav-tab" onclick="scrollTo('#s-sectors')">Key Sectors</button>
+    <button class="nav-tab" onclick="scrollTo('#s-comparison')">Comparison</button>
+  </div>
+</nav>
+
+<main class="main">
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     SECTION 1: OVERVIEW
+═══════════════════════════════════════════════════════════════════ -->
+<section class="section" id="s-overview">
+  <div class="section-header">
+    <div class="section-title-group">
+      <div class="section-label">Economic Overview</div>
+      <h1 class="section-title">Canada's GDP Trajectory — All Industries</h1>
+      <p class="section-desc">Total GDP at basic prices in chained 2017 dollars. Seasonally adjusted at annual rates. Reveals the full arc of the Canadian economy including recessions, recoveries, and structural shifts.</p>
+    </div>
+    <div class="toggle-group" id="overview-toggle">
+      <button class="toggle-btn active" data-mode="level" onclick="setOverviewMode('level',this)">Level ($M)</button>
+      <button class="toggle-btn" data-mode="indexed" onclick="setOverviewMode('indexed',this)">Indexed (1997=100)</button>
+    </div>
+  </div>
+
+  <div class="kpi-strip" id="kpi-strip">
+    <div class="kpi">
+      <div class="kpi-val" id="kpi-latest">—</div>
+      <div class="kpi-label">Latest GDP (ann.)</div>
+      <div class="kpi-change" id="kpi-yoy">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val" id="kpi-peak">—</div>
+      <div class="kpi-label">Peak Level</div>
+      <div class="kpi-change pos" id="kpi-peak-date">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val" id="kpi-growth">—</div>
+      <div class="kpi-label">Growth Since 1997</div>
+      <div class="kpi-change pos">Cumulative Real</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val" id="kpi-cagr">—</div>
+      <div class="kpi-label">Avg. Annual Growth</div>
+      <div class="kpi-change pos">CAGR (Real)</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-glow"></div>
+    <div class="chart-wrap" style="height:380px">
+      <canvas id="chart-overview"></canvas>
+    </div>
+    <div class="chart-citation">
+      Statistics Canada · <strong>Table 36-10-0434-03</strong> · GDP at basic prices by industry, monthly ·
+      <a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3610043401" target="_blank" rel="noopener">statcan.gc.ca</a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     SECTION 2: GOODS vs SERVICES
+═══════════════════════════════════════════════════════════════════ -->
+<section class="section" id="s-composition">
+  <div class="section-header">
+    <div class="section-title-group">
+      <div class="section-label">Structural Breakdown</div>
+      <h2 class="section-title">The Two Economies — Goods vs. Services</h2>
+      <p class="section-desc">Canada's economy has undergone a structural transformation: services now make up roughly 70% of GDP. Toggle between stacked and separate views to compare trajectories.</p>
+    </div>
+    <div class="toggle-group">
+      <button class="toggle-btn cyan active" onclick="setGoodsMode('stacked',this)" id="gs-stack">Stacked</button>
+      <button class="toggle-btn cyan" onclick="setGoodsMode('separate',this)" id="gs-sep">Separate Lines</button>
+      <button class="toggle-btn cyan" onclick="setGoodsMode('share',this)" id="gs-share">% Share</button>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-glow" style="background:var(--glow2)"></div>
+      <div style="font-size:0.78rem;color:var(--text3);margin-bottom:0.75rem">Goods-producing vs. Services-producing industries — monthly GDP in chained 2017 dollars</div>
+      <div class="chart-wrap" style="height:300px">
+        <canvas id="chart-goods-services"></canvas>
+      </div>
+      <div class="chart-citation">Stats Can · <strong>Table 36-10-0434-03</strong> · Members T002 & T003</div>
+    </div>
+    <div class="card">
+      <div style="font-size:0.78rem;color:var(--text3);margin-bottom:0.75rem">Services share of GDP over time — percentage of total economy</div>
+      <div class="chart-wrap" style="height:300px">
+        <canvas id="chart-services-share"></canvas>
+      </div>
+      <div class="chart-citation">Stats Can · <strong>Table 36-10-0434-03</strong> · Members T002, T003</div>
+    </div>
+  </div>
+
+  <!-- SECTOR DONUT + RANKINGS -->
+  <div class="section-header" style="margin-top:2rem">
+    <div class="section-title-group">
+      <div class="section-label">Sector Composition</div>
+      <h2 class="section-title">Share of GDP by Major Sector</h2>
+      <p class="section-desc">How much does each major industry contribute to the Canadian economy? Use the year slider to watch the composition shift since 1997.</p>
+    </div>
+    <div class="range-wrap" style="min-width:260px">
+      <span class="range-label">Year:</span>
+      <input type="range" id="donut-year" min="1997" max="2025" value="2025" step="1" oninput="updateDonut(this.value)">
+      <span class="range-val" id="donut-year-val">2025</span>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="chart-wrap" style="height:320px">
+        <canvas id="chart-donut"></canvas>
+      </div>
+      <div class="chart-citation">Stats Can · <strong>Table 36-10-0434-03</strong> · Major NAICS sectors</div>
+    </div>
+    <div class="card" style="overflow-y:auto">
+      <div style="font-size:0.75rem;color:var(--text3);margin-bottom:0.75rem;text-transform:uppercase;letter-spacing:0.06em">Sector Rankings — <span id="rank-year-label" class="year-badge">2025</span></div>
+      <div id="sector-rankings" style="display:flex;flex-direction:column;gap:0.5rem"></div>
+      <div class="chart-citation" style="margin-top:0.75rem">Stats Can · <strong>Table 36-10-0434-03</strong></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     SECTION 3: INDUSTRY EXPLORER
+═══════════════════════════════════════════════════════════════════ -->
+<section class="section" id="s-explorer">
+  <div class="section-header">
+    <div class="section-title-group">
+      <div class="section-label">Drill-Down Tool</div>
+      <h2 class="section-title">Industry Explorer</h2>
+      <p class="section-desc">Select any industry to explore its GDP trend and break it into subcomponents. Navigate the NAICS hierarchy from major sectors all the way down to individual industries.</p>
+    </div>
+    <div class="toggle-group">
+      <button class="toggle-btn purple active" onclick="setExplorerChart('trend',this)">Trend Line</button>
+      <button class="toggle-btn purple" onclick="setExplorerChart('stacked',this)">Stacked Children</button>
+      <button class="toggle-btn purple" onclick="setExplorerChart('share',this)">Children % Share</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-glow" style="background:rgba(139,92,246,0.1)"></div>
+    <div class="explorer-controls">
+      <div>
+        <div style="font-size:0.72rem;color:var(--text3);margin-bottom:0.3rem">Select Industry</div>
+        <select class="styled-select" id="explorer-select" onchange="explorerSelectIndustry(this.value)" style="min-width:320px"></select>
+      </div>
+      <div>
+        <div style="font-size:0.72rem;color:var(--text3);margin-bottom:0.3rem">Date Range</div>
+        <select class="styled-select" id="explorer-range" onchange="explorerRedraw()">
+          <option value="all">All years (1997–2026)</option>
+          <option value="10">Last 10 years</option>
+          <option value="5">Last 5 years</option>
+          <option value="20">2000–2020</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="breadcrumb" id="explorer-breadcrumb"></div>
+
+    <div class="explorer-meta" id="explorer-meta" style="display:none">
+      <div class="explorer-meta-item"><span class="explorer-meta-label">NAICS Code:</span><span class="explorer-meta-val" id="em-code">—</span></div>
+      <div class="explorer-meta-item"><span class="explorer-meta-label">Latest GDP:</span><span class="explorer-meta-val" id="em-latest">—</span></div>
+      <div class="explorer-meta-item"><span class="explorer-meta-label">% of Total Economy:</span><span class="explorer-meta-val" id="em-share">—</span></div>
+      <div class="explorer-meta-item"><span class="explorer-meta-label">YoY Change:</span><span class="explorer-meta-val" id="em-yoy">—</span></div>
+      <div class="explorer-meta-item"><span class="explorer-meta-label">Subcomponents:</span><span class="explorer-meta-val" id="em-children">—</span></div>
+    </div>
+
+    <div class="children-chips" id="explorer-chips"></div>
+
+    <div class="chart-wrap" style="height:340px">
+      <canvas id="chart-explorer"></canvas>
+    </div>
+    <div class="chart-citation">
+      Statistics Canada · <strong>Table 36-10-0434-03</strong> · NAICS hierarchy from metadata ·
+      <a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3610043401" target="_blank" rel="noopener">statcan.gc.ca</a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     SECTION 4: GROWTH RATES
+═══════════════════════════════════════════════════════════════════ -->
+<section class="section" id="s-growth">
+  <div class="section-header">
+    <div class="section-title-group">
+      <div class="section-label">Momentum Analysis</div>
+      <h2 class="section-title">GDP Growth by Sector — Annual Rate of Change</h2>
+      <p class="section-desc">Year-over-year percentage change highlights which sectors are driving growth and which are contracting. Compare the most recent year against the long-run average.</p>
+    </div>
+    <div class="toggle-group">
+      <button class="toggle-btn amber active" onclick="setGrowthYear('latest',this)">Most Recent</button>
+      <button class="toggle-btn amber" onclick="setGrowthYear('2020',this)">COVID 2020</button>
+      <button class="toggle-btn amber" onclick="setGrowthYear('2009',this)">GFC 2009</button>
+      <button class="toggle-btn amber" onclick="setGrowthYear('2022',this)">Post-COVID 2022</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-glow" style="background:rgba(245,158,11,0.08)"></div>
+    <div class="chart-wrap" style="height:420px">
+      <canvas id="chart-growth"></canvas>
+    </div>
+    <div class="chart-citation">Stats Can · <strong>Table 36-10-0434-03</strong> · Annual average YoY growth, major NAICS sectors</div>
+  </div>
+
+  <!-- GDP Growth Over Time line chart -->
+  <div class="section-header" style="margin-top:2rem">
+    <div class="section-title-group">
+      <div class="section-label">Cycle Tracker</div>
+      <h2 class="section-title">Real GDP Growth Rate — Month-over-Month (Annualized)</h2>
+    </div>
+  </div>
+  <div class="card">
+    <div class="chart-wrap" style="height:260px">
+      <canvas id="chart-growth-line"></canvas>
+    </div>
+    <div class="chart-citation">Stats Can · <strong>Table 36-10-0434-03</strong> · All industries [T001] month-over-month annualized growth</div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     SECTION 5: KEY SECTORS
+═══════════════════════════════════════════════════════════════════ -->
+<section class="section" id="s-sectors">
+  <div class="section-header">
+    <div class="section-title-group">
+      <div class="section-label">Sector Spotlights</div>
+      <h2 class="section-title">Structural Forces Shaping Canada's Economy</h2>
+      <p class="section-desc">Deep dives into four economically significant sectors: the digital economy, energy & resources, real estate & financial services, and the public sector footprint.</p>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- ICT -->
+    <div class="card">
+      <div class="card-glow" style="background:rgba(139,92,246,0.12)"></div>
+      <div class="section-label" style="margin-bottom:0.4rem">Digital Economy</div>
+      <div class="section-title" style="font-size:1rem;margin-bottom:0.15rem">ICT Sector — Information & Communication Technology</div>
+      <div class="section-desc" style="font-size:0.75rem;margin-bottom:0.75rem">Total ICT, manufacturing vs. services split. Canada's tech transformation since 1997.</div>
+      <div class="toggle-group" style="margin-bottom:0.75rem">
+        <button class="toggle-btn purple active" onclick="setICTMode('total',this)">Total</button>
+        <button class="toggle-btn purple" onclick="setICTMode('split',this)">Mfg vs Services</button>
+      </div>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="chart-ict"></canvas>
+      </div>
+      <div class="chart-citation">Stats Can · <strong>Table 36-10-0434-03</strong> · ICT sector [T013], Mfg [T014], Services [T015]</div>
+    </div>
+
+    <!-- Energy -->
+    <div class="card">
+      <div class="card-glow" style="background:rgba(245,158,11,0.1)"></div>
+      <div class="section-label" style="margin-bottom:0.4rem;color:var(--accent4)">Resources</div>
+      <div class="section-title" style="font-size:1rem;margin-bottom:0.15rem">Energy Sector — Oil, Gas, Pipelines & Utilities</div>
+      <div class="section-desc" style="font-size:0.75rem;margin-bottom:0.75rem">Energy sector GDP from oil sands to pipelines. Commodity cycles and Alberta's economic engine.</div>
+      <div class="toggle-group" style="margin-bottom:0.75rem">
+        <button class="toggle-btn amber active" onclick="setEnergyMode('sector',this)">Energy Total</button>
+        <button class="toggle-btn amber" onclick="setEnergyMode('components',this)">Components</button>
+      </div>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="chart-energy"></canvas>
+      </div>
+      <div class="chart-citation">Stats Can · <strong>Table 36-10-0434-03</strong> · Energy sector [T016], Oil & gas [211], Pipelines [486], Utilities [22]</div>
+    </div>
+
+    <!-- Real Estate & Finance -->
+    <div class="card">
+      <div class="card-glow" style="background:rgba(16,185,129,0.08)"></div>
+      <div class="section-label" style="margin-bottom:0.4rem;color:var(--accent5)">Capital Markets</div>
+      <div class="section-title" style="font-size:1rem;margin-bottom:0.15rem">Real Estate & Financial Services — A Growing Weight</div>
+      <div class="section-desc" style="font-size:0.75rem;margin-bottom:0.75rem">Finance & insurance alongside real estate, including owner-occupied dwellings. Together among Canada's largest sectors.</div>
+      <div class="toggle-group" style="margin-bottom:0.75rem">
+        <button class="toggle-btn green active" onclick="setREFIMode('both',this)">Both</button>
+        <button class="toggle-btn green" onclick="setREFIMode('re',this)">Real Estate</button>
+        <button class="toggle-btn green" onclick="setREFIMode('fi',this)">Finance & Ins.</button>
+      </div>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="chart-refi"></canvas>
+      </div>
+      <div class="chart-citation">Stats Can · <strong>Table 36-10-0434-03</strong> · Finance [52], Real estate [53]</div>
+    </div>
+
+    <!-- Public Sector -->
+    <div class="card">
+      <div class="card-glow" style="background:rgba(244,63,94,0.08)"></div>
+      <div class="section-label" style="margin-bottom:0.4rem;color:var(--accent6)">Government</div>
+      <div class="section-title" style="font-size:1rem;margin-bottom:0.15rem">Public Sector Footprint — Government's Share of the Economy</div>
+      <div class="section-desc" style="font-size:0.75rem;margin-bottom:0.75rem">Public sector GDP relative to the total economy. Includes education, health, and public administration.</div>
+      <div class="toggle-group" style="margin-bottom:0.75rem">
+        <button class="toggle-btn active" onclick="setPubMode('share',this)">% of GDP</button>
+        <button class="toggle-btn" onclick="setPubMode('level',this)">Absolute ($M)</button>
+        <button class="toggle-btn" onclick="setPubMode('components',this)">Components</button>
+      </div>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="chart-public"></canvas>
+      </div>
+      <div class="chart-citation">Stats Can · <strong>Table 36-10-0434-03</strong> · Public sector [T018], Public admin [91], Education [61], Health [62]</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     SECTION 6: CROSS-SECTOR COMPARISON
+═══════════════════════════════════════════════════════════════════ -->
+<section class="section" id="s-comparison">
+  <div class="section-header">
+    <div class="section-title-group">
+      <div class="section-label">Relative Performance</div>
+      <h2 class="section-title">Sector Performance — Indexed Growth Since 1997</h2>
+      <p class="section-desc">All major sectors indexed to 100 at January 1997. Reveals which parts of the economy have grown fastest in real terms. Toggle sectors on or off.</p>
+    </div>
+    <div class="toggle-group" id="index-base-toggle">
+      <button class="toggle-btn active" onclick="setIndexBase('1997',this)">Base: 1997</button>
+      <button class="toggle-btn" onclick="setIndexBase('2007',this)">Base: 2007 (Pre-GFC)</button>
+      <button class="toggle-btn" onclick="setIndexBase('2020',this)">Base: 2020 (Pre-COVID)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-glow"></div>
+    <div class="legend-inline" id="comparison-legend"></div>
+    <div class="chart-wrap" style="height:380px">
+      <canvas id="chart-comparison"></canvas>
+    </div>
+    <div class="chart-citation">Stats Can · <strong>Table 36-10-0434-03</strong> · Major NAICS sectors indexed to selected base year</div>
+  </div>
+
+  <!-- RECESSION IMPACT TABLE -->
+  <div class="section-header" style="margin-top:2rem">
+    <div class="section-title-group">
+      <div class="section-label">Shock Analysis</div>
+      <h2 class="section-title">Sector Impact During Economic Shocks</h2>
+      <p class="section-desc">Peak-to-trough declines across major sectors during the 2008–09 Global Financial Crisis and the 2020 COVID-19 pandemic.</p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="chart-wrap" style="height:340px">
+      <canvas id="chart-shocks"></canvas>
+    </div>
+    <div class="chart-citation">Stats Can · <strong>Table 36-10-0434-03</strong> · Peak-to-trough calculations for GFC and COVID shocks</div>
+  </div>
+</section>
+
+</main>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-links">
+      <a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3610043401" target="_blank" rel="noopener">📊 Statistics Canada — Table 36-10-0434-03 (Source Data)</a>
+      <a href="https://www150.statcan.gc.ca/t1/tbl1/en/startDownload!downloadSelectedZip/3610043403" target="_blank" rel="noopener">⬇ Download Full Dataset</a>
+      <a href="https://www.statcan.gc.ca/en/subjects-start/economic_accounts/national_accounts" target="_blank" rel="noopener">📖 National Accounts Documentation</a>
+    </div>
+    <p class="footer-note">
+      Data: Statistics Canada, Table 36-10-0434-03 — <em>Gross domestic product (GDP) at basic prices, by industry, monthly.</em>
+      Seasonally adjusted at annual rates. Chained (2017) dollars, millions. Geography: Canada.
+      NAICS hierarchy per Statistics Canada metadata. All calculations are derived from source data.
+      This dashboard is not affiliated with Statistics Canada.
+    </p>
+  </div>
+</footer>
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// DATA ACCESS HELPERS
+// ═══════════════════════════════════════════════════════════════════
+const D = window.GDP_DATA;
+const dates = D.dates;
+const hier = D.hierarchy;
+const series = D.series;
+
+// Build maps
+const byId = {};
+const byCode = {};
+const children = {}; // parentId -> [children]
+for (const h of hier) {
+  byId[h.id] = h;
+  byCode[h.code] = h;
+  if (!children[h.parentId]) children[h.parentId] = [];
+  children[h.parentId].push(h);
+}
+
+function getSeries(id) { return series[id] || null; }
+function getLatestVal(id) {
+  const s = getSeries(id); if (!s) return null;
+  for (let i = s.length - 1; i >= 0; i--) { if (s[i] !== null) return s[i]; }
+  return null;
+}
+function getValForDate(id, dateStr) {
+  const idx = dates.indexOf(dateStr);
+  if (idx < 0) return null;
+  const s = getSeries(id);
+  return s ? s[idx] : null;
+}
+function getValForYear(id, year) {
+  // average all months of that year
+  const months = dates.reduce((acc, d, i) => { if (d.startsWith(year)) acc.push(i); return acc; }, []);
+  if (!months.length) return null;
+  const s = getSeries(id); if (!s) return null;
+  const vals = months.map(i => s[i]).filter(v => v !== null);
+  return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+}
+function getYoY(id) {
+  const s = getSeries(id); if (!s) return null;
+  let li = s.length - 1;
+  while (li >= 0 && s[li] === null) li--;
+  if (li < 12) return null;
+  const cur = s[li]; const prev = s[li - 12];
+  if (!cur || !prev) return null;
+  return (cur - prev) / prev * 100;
+}
+function fmtM(v) {
+  if (v === null || v === undefined) return '—';
+  if (v >= 1e6) return '$' + (v/1e6).toFixed(1) + 'T';
+  if (v >= 1e3) return '$' + (v/1e3).toFixed(0) + 'B';
+  return '$' + v.toFixed(0) + 'M';
+}
+function fmtPct(v) {
+  if (v === null || v === undefined) return '—';
+  return (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
+}
+
+// Date filtering
+function getDateRange(mode) {
+  if (mode === 'all') return { start: 0, end: dates.length - 1 };
+  if (mode === '10') { const d = new Date(); d.setFullYear(d.getFullYear()-10); return { start: dates.findIndex(x => x >= d.toISOString().slice(0,7)), end: dates.length-1 }; }
+  if (mode === '5')  { const d = new Date(); d.setFullYear(d.getFullYear()-5); return { start: dates.findIndex(x => x >= d.toISOString().slice(0,7)), end: dates.length-1 }; }
+  if (mode === '20') { return { start: dates.findIndex(x => x >= '2000-01'), end: dates.findIndex(x => x >= '2021-01') }; }
+  return { start: 0, end: dates.length - 1 };
+}
+
+// Chart.js defaults
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = '#1e2d4a';
+Chart.defaults.font.family = 'Inter, sans-serif';
+
+// ── Colour palette ───────────────────────────────────────────────
+const PALETTE = [
+  '#3b82f6','#06b6d4','#8b5cf6','#10b981','#f59e0b',
+  '#f43f5e','#ec4899','#84cc16','#0ea5e9','#d946ef',
+  '#fb923c','#34d399','#a78bfa','#38bdf8','#facc15',
+  '#f87171','#4ade80','#60a5fa','#c084fc','#fbbf24'
+];
+const alpha = (hex, a) => {
+  const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+};
+
+function makeGradient(ctx, color, h) {
+  const g = ctx.createLinearGradient(0,0,0,h);
+  g.addColorStop(0, alpha(color, 0.5));
+  g.addColorStop(1, alpha(color, 0.02));
+  return g;
+}
+
+const tickFont = { size: 10, family: 'Inter, sans-serif' };
+const baseScales = {
+  x: { grid: { color: 'rgba(30,45,74,0.6)' }, ticks: { maxTicksLimit: 10, font: tickFont } },
+  y: { grid: { color: 'rgba(30,45,74,0.6)' }, ticks: { font: tickFont } }
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// SECTION 1: OVERVIEW — GDP TOTAL
+// ═══════════════════════════════════════════════════════════════════
+let overviewChart = null;
+let overviewMode = 'level';
+
+const ALL_ID = hier.find(h => h.code === '[T001]')?.id;
+
+function buildOverviewKPIs() {
+  const s = getSeries(ALL_ID); if (!s) return;
+  const validPairs = s.map((v,i)=>({v,d:dates[i]})).filter(p=>p.v!==null);
+  const latest = validPairs[validPairs.length-1];
+  const peak = validPairs.reduce((a,b) => b.v > a.v ? b : a);
+  const first = validPairs[0];
+  const yoy = getYoY(ALL_ID);
+  const years = (new Date(latest.d) - new Date(first.d)) / (1000*60*60*24*365.25);
+  const cagr = (Math.pow(latest.v / first.v, 1/years) - 1) * 100;
+  document.getElementById('kpi-latest').textContent = fmtM(latest.v);
+  document.getElementById('kpi-yoy').textContent = fmtPct(yoy) + ' YoY';
+  document.getElementById('kpi-yoy').className = 'kpi-change ' + (yoy >= 0 ? 'pos' : 'neg');
+  document.getElementById('kpi-peak').textContent = fmtM(peak.v);
+  document.getElementById('kpi-peak-date').textContent = peak.d;
+  document.getElementById('kpi-growth').textContent = fmtPct((latest.v/first.v-1)*100);
+  document.getElementById('kpi-cagr').textContent = '+' + cagr.toFixed(1) + '% / yr';
+}
+
+function buildOverview() {
+  buildOverviewKPIs();
+  const ctx = document.getElementById('chart-overview').getContext('2d');
+  const s = getSeries(ALL_ID);
+  const vals = overviewMode === 'level' ? s : s.map(v => v === null ? null : v / s.find(x=>x!==null) * 100);
+  const gradient = makeGradient(ctx, '#3b82f6', 380);
+
+  const annotations = {
+    dot_gfc: { type:'point', xValue:'2009-01', yValue: vals[dates.indexOf('2009-01')], backgroundColor:'#f43f5e', radius:5 },
+    dot_covid: { type:'point', xValue:'2020-04', yValue: vals[dates.indexOf('2020-04')], backgroundColor:'#f59e0b', radius:5 }
+  };
+
+  overviewChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: dates,
+      datasets: [{
+        label: overviewMode === 'level' ? 'GDP — All Industries ($M)' : 'GDP Index (1997=100)',
+        data: vals,
+        borderColor: '#3b82f6',
+        backgroundColor: gradient,
+        borderWidth: 2,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        fill: true,
+        tension: 0.3
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => overviewMode === 'level' ? ' ' + fmtM(ctx.raw) : ' Index: ' + ctx.raw?.toFixed(1)
+          }
+        }
+      },
+      scales: {
+        x: { grid: { color: 'rgba(30,45,74,0.6)' }, ticks: { maxTicksLimit: 14, font: tickFont } },
+        y: {
+          grid: { color: 'rgba(30,45,74,0.6)' },
+          ticks: {
+            font: tickFont,
+            callback: v => overviewMode === 'level' ? fmtM(v) : v.toFixed(0)
+          }
+        }
+      }
+    }
+  });
+
+  // Add recession shading via annotation-like approach using chart plugins
+  addRecessionBands(overviewChart);
+}
+
+function addRecessionBands(chart) {
+  // We'll overlay recession bands via a custom plugin
+  // This is a lightweight approach
+  const recessions = [
+    { start: '2008-10', end: '2009-06', label: 'GFC' },
+    { start: '2020-02', end: '2020-06', label: 'COVID' }
+  ];
+  // Store on chart for afterDraw
+  chart._recessions = recessions;
+  const orig = chart.draw.bind(chart);
+  chart.draw = function() {
+    orig();
+    const meta = chart.getDatasetMeta(0);
+    if (!meta.data.length) return;
+    const ctx2 = chart.ctx;
+    const xScale = chart.scales.x;
+    recessions.forEach(r => {
+      const xi = dates.indexOf(r.start);
+      const xe = dates.indexOf(r.end);
+      if (xi < 0 || xe < 0) return;
+      const x1 = xScale.getPixelForIndex(xi);
+      const x2 = xScale.getPixelForIndex(xe);
+      const yTop = chart.chartArea.top;
+      const yBot = chart.chartArea.bottom;
+      ctx2.save();
+      ctx2.fillStyle = 'rgba(244,63,94,0.08)';
+      ctx2.fillRect(x1, yTop, x2-x1, yBot-yTop);
+      ctx2.fillStyle = 'rgba(244,63,94,0.5)';
+      ctx2.font = '10px Inter';
+      ctx2.fillText(r.label, x1+4, yTop+14);
+      ctx2.restore();
+    });
+  };
+}
+
+function setOverviewMode(mode, btn) {
+  overviewMode = mode;
+  document.querySelectorAll('#overview-toggle .toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (overviewChart) overviewChart.destroy();
+  buildOverview();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SECTION 2: GOODS VS SERVICES
+// ═══════════════════════════════════════════════════════════════════
+let gsChart = null, ssChart = null;
+let gsMode = 'stacked';
+
+const GOODS_ID = hier.find(h => h.code === '[T002]')?.id;
+const SERV_ID  = hier.find(h => h.code === '[T003]')?.id;
+
+function buildGoodsServices() {
+  const gs = getSeries(GOODS_ID);
+  const ss = getSeries(SERV_ID);
+  const ctx = document.getElementById('chart-goods-services').getContext('2d');
+  if (gsChart) gsChart.destroy();
+
+  const gGrad = makeGradient(ctx, '#f59e0b', 300);
+  const sGrad = makeGradient(ctx, '#06b6d4', 300);
+
+  if (gsMode === 'share') {
+    const gShare = gs.map((g,i) => {
+      const t = getValForDate(ALL_ID, dates[i]);
+      return t ? g/t*100 : null;
+    });
+    const sShare = ss.map((s,i) => {
+      const t = getValForDate(ALL_ID, dates[i]);
+      return t ? s/t*100 : null;
+    });
+    gsChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: dates,
+        datasets: [
+          { label: 'Goods-producing %', data: gShare, borderColor: '#f59e0b', backgroundColor: gGrad, fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3 },
+          { label: 'Services-producing %', data: sShare, borderColor: '#06b6d4', backgroundColor: sGrad, fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { labels: { font: { size: 10 }, boxWidth: 12 } }, tooltip: { callbacks: { label: c => ' ' + c.raw?.toFixed(1) + '% of GDP' } } },
+        scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => v.toFixed(0)+'%', font: tickFont } } }
+      }
+    });
+  } else {
+    gsChart = new Chart(ctx, {
+      type: gsMode === 'stacked' ? 'line' : 'line',
+      data: {
+        labels: dates,
+        datasets: [
+          { label: 'Goods-producing', data: gs, borderColor: '#f59e0b', backgroundColor: gsMode==='stacked'?gGrad:'transparent', fill: gsMode==='stacked', borderWidth: 2, pointRadius: 0, tension: 0.3 },
+          { label: 'Services-producing', data: ss, borderColor: '#06b6d4', backgroundColor: gsMode==='stacked'?sGrad:'transparent', fill: gsMode==='stacked', borderWidth: 2, pointRadius: 0, tension: 0.3 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { labels: { font: { size: 10 }, boxWidth: 12 } }, tooltip: { callbacks: { label: c => ' ' + fmtM(c.raw) } } },
+        scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => fmtM(v), font: tickFont } } }
+      }
+    });
+  }
+}
+
+function buildServicesShare() {
+  const gs = getSeries(GOODS_ID);
+  const ss = getSeries(SERV_ID);
+  const ctx = document.getElementById('chart-services-share').getContext('2d');
+  const sShare = ss.map((s,i) => {
+    const t = gs[i]+ss[i]; return t ? s/t*100 : null;
+  });
+  if (ssChart) ssChart.destroy();
+  const grad = makeGradient(ctx, '#06b6d4', 300);
+  ssChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: dates,
+      datasets: [{
+        label: 'Services % of (Goods+Services)',
+        data: sShare,
+        borderColor: '#06b6d4',
+        backgroundColor: grad,
+        fill: true, borderWidth: 2, pointRadius: 0, tension: 0.4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' Services share: ' + c.raw?.toFixed(1)+'%' } } },
+      scales: { ...baseScales, y: { ...baseScales.y, min: 60, max: 80, ticks: { callback: v => v+'%', font: tickFont } } }
+    }
+  });
+}
+
+function setGoodsMode(mode, btn) {
+  gsMode = mode;
+  document.querySelectorAll('#s-composition .toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  buildGoodsServices();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SECTION 2b: DONUT — SECTOR SHARE
+// ═══════════════════════════════════════════════════════════════════
+let donutChart = null;
+
+// The major L1 NAICS sectors (direct children of All Industries, natural NAICS codes only)
+const MAJOR_SECTORS = [
+  { code: '[11]', label: 'Agriculture & Forestry' },
+  { code: '[21]', label: 'Mining, Oil & Gas' },
+  { code: '[22]', label: 'Utilities' },
+  { code: '[23]', label: 'Construction' },
+  { code: '[31-33]', label: 'Manufacturing' },
+  { code: '[41]', label: 'Wholesale Trade' },
+  { code: '[44-45]', label: 'Retail Trade' },
+  { code: '[48-49]', label: 'Transportation & Warehousing' },
+  { code: '[51]', label: 'Information & Culture' },
+  { code: '[52]', label: 'Finance & Insurance' },
+  { code: '[53]', label: 'Real Estate & Leasing' },
+  { code: '[54]', label: 'Professional & Scientific' },
+  { code: '[55]', label: 'Management of Companies' },
+  { code: '[56]', label: 'Admin & Waste Management' },
+  { code: '[61]', label: 'Education' },
+  { code: '[62]', label: 'Health Care & Social Asst.' },
+  { code: '[71]', label: 'Arts & Recreation' },
+  { code: '[72]', label: 'Accommodation & Food' },
+  { code: '[81]', label: 'Other Services' },
+  { code: '[91]', label: 'Public Administration' }
+].map(s => ({ ...s, id: byCode[s.code]?.id })).filter(s => s.id);
+
+function updateDonut(year) {
+  document.getElementById('donut-year-val').textContent = year;
+  document.getElementById('rank-year-label').textContent = year;
+  const vals = MAJOR_SECTORS.map(s => getValForYear(s.id, String(year)));
+  const total = vals.reduce((a,b) => a+(b||0), 0);
+
+  if (!donutChart) {
+    const ctx = document.getElementById('chart-donut').getContext('2d');
+    donutChart = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: MAJOR_SECTORS.map(s => s.label),
+        datasets: [{ data: vals, backgroundColor: PALETTE, borderColor: '#0a0d14', borderWidth: 2, hoverOffset: 8 }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, cutout: '62%',
+        plugins: {
+          legend: { position: 'right', labels: { font: { size: 9 }, boxWidth: 10, padding: 6, color: '#94a3b8' } },
+          tooltip: { callbacks: { label: c => ' ' + c.label + ': ' + (c.raw/total*100).toFixed(1) + '% (' + fmtM(c.raw) + ')' } }
+        }
+      }
+    });
+  } else {
+    donutChart.data.datasets[0].data = vals;
+    donutChart.update('active');
+  }
+
+  // Rankings
+  const ranked = MAJOR_SECTORS.map((s,i) => ({ label: s.label, val: vals[i]||0, color: PALETTE[i] }))
+    .sort((a,b) => b.val - a.val);
+  const rankEl = document.getElementById('sector-rankings');
+  rankEl.innerHTML = ranked.map((r, i) => {
+    const pct = total ? (r.val/total*100).toFixed(1) : '0';
+    const barW = total ? (r.val/ranked[0].val*100).toFixed(0) : 0;
+    return `<div style="display:flex;align-items:center;gap:0.5rem">
+      <span style="font-size:0.7rem;color:var(--text3);width:16px;text-align:right">${i+1}</span>
+      <div style="flex:1">
+        <div style="display:flex;justify-content:space-between;margin-bottom:2px">
+          <span style="font-size:0.72rem;color:var(--text2)">${r.label}</span>
+          <span style="font-size:0.72rem;color:var(--text3)">${pct}%</span>
+        </div>
+        <div style="height:4px;background:var(--border);border-radius:2px">
+          <div style="height:4px;width:${barW}%;background:${r.color};border-radius:2px;transition:width 0.4s"></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+</script>
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// SECTION 3: INDUSTRY EXPLORER
+// ═══════════════════════════════════════════════════════════════════
+let explorerChart = null;
+let explorerChartMode = 'trend';
+let currentExplorerStack = []; // breadcrumb stack of ids
+const CHIP_COLORS = [...PALETTE];
+
+function populateExplorerSelect() {
+  const sel = document.getElementById('explorer-select');
+  // Build a flat option list in a logical order (BFS from root)
+  sel.innerHTML = '';
+  function addOpts(parentId, depth) {
+    const kids = (children[parentId] || []).slice().sort((a,b) => a.name.localeCompare(b.name));
+    for (const k of kids) {
+      const opt = document.createElement('option');
+      opt.value = k.id;
+      opt.textContent = '  '.repeat(depth) + k.name + ' ' + k.code;
+      sel.appendChild(opt);
+      if (children[k.id]) addOpts(k.id, depth + 1);
+    }
+  }
+  // Start from root (parentId = null)
+  const roots = hier.filter(h => h.parentId === null);
+  for (const r of roots) {
+    const opt = document.createElement('option');
+    opt.value = r.id;
+    opt.textContent = r.name + ' ' + r.code;
+    sel.appendChild(opt);
+    addOpts(r.id, 1);
+  }
+  // Default: select All Industries
+  if (ALL_ID) sel.value = ALL_ID;
+  explorerSelectIndustry(ALL_ID);
+}
+
+function explorerSelectIndustry(idStr) {
+  const id = parseInt(idStr);
+  const node = byId[id];
+  if (!node) return;
+
+  // Build breadcrumb
+  const crumbs = [];
+  let cur = node;
+  while (cur) {
+    crumbs.unshift(cur);
+    cur = cur.parentId ? byId[cur.parentId] : null;
+  }
+  currentExplorerStack = crumbs.map(c => c.id);
+
+  const bcEl = document.getElementById('explorer-breadcrumb');
+  bcEl.innerHTML = crumbs.map((c, i) => {
+    if (i === crumbs.length - 1)
+      return `<span class="bc-current">${c.name}</span>`;
+    return `<span class="bc-item" onclick="explorerSelectIndustry(${c.id})">${c.name}</span><span class="bc-sep">/</span>`;
+  }).join('');
+
+  // Meta info
+  const latestVal = getLatestVal(id);
+  const totalLatest = getLatestVal(ALL_ID);
+  const share = latestVal && totalLatest ? (latestVal/totalLatest*100) : null;
+  const yoy = getYoY(id);
+  const kids = children[id] || [];
+  document.getElementById('explorer-meta').style.display = 'flex';
+  document.getElementById('em-code').textContent = node.code;
+  document.getElementById('em-latest').textContent = fmtM(latestVal);
+  document.getElementById('em-share').textContent = share ? share.toFixed(2)+'%' : '—';
+  document.getElementById('em-yoy').textContent = fmtPct(yoy);
+  document.getElementById('em-children').textContent = kids.length || 'None (leaf node)';
+
+  // Children chips
+  const chipsEl = document.getElementById('explorer-chips');
+  chipsEl.innerHTML = kids.map((k, i) => {
+    const c = CHIP_COLORS[i % CHIP_COLORS.length];
+    const kv = getLatestVal(k.id);
+    const kpct = latestVal && kv ? (kv/latestVal*100).toFixed(0)+'%' : '';
+    return `<button class="child-chip" style="border-color:${c};color:${c}" onclick="explorerSelectIndustry(${k.id})" title="Click to drill into ${k.name}">${k.name.split(' ').slice(0,4).join(' ')} ${kpct ? '('+kpct+')' : ''}</button>`;
+  }).join('');
+
+  explorerRedraw();
+}
+
+function explorerRedraw() {
+  const sel = document.getElementById('explorer-select');
+  const id = parseInt(sel.value);
+  const rangeMode = document.getElementById('explorer-range').value;
+  const { start, end } = getDateRange(rangeMode);
+  const slicedDates = dates.slice(start, end+1);
+  const kids = children[id] || [];
+  const ctx = document.getElementById('chart-explorer').getContext('2d');
+  if (explorerChart) explorerChart.destroy();
+
+  if (explorerChartMode === 'trend' || kids.length === 0) {
+    const s = getSeries(id);
+    const vals = s ? s.slice(start, end+1) : [];
+    const grad = makeGradient(ctx, '#8b5cf6', 340);
+    explorerChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: slicedDates,
+        datasets: [{
+          label: byId[id]?.name,
+          data: vals,
+          borderColor: '#8b5cf6',
+          backgroundColor: grad,
+          fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + fmtM(c.raw) } } },
+        scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => fmtM(v), font: tickFont } } }
+      }
+    });
+  } else if (explorerChartMode === 'stacked') {
+    const datasets = kids.map((k, i) => {
+      const s = getSeries(k.id);
+      return {
+        label: k.name,
+        data: s ? s.slice(start, end+1) : [],
+        backgroundColor: alpha(CHIP_COLORS[i % CHIP_COLORS.length], 0.75),
+        borderColor: CHIP_COLORS[i % CHIP_COLORS.length],
+        borderWidth: 1,
+        fill: true
+      };
+    });
+    explorerChart = new Chart(ctx, {
+      type: 'bar',
+      data: { labels: slicedDates, datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { labels: { font: { size: 9 }, boxWidth: 10 } }, tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmtM(c.raw) } } },
+        scales: { ...baseScales, x: { ...baseScales.x, stacked: true }, y: { ...baseScales.y, stacked: true, ticks: { callback: v => fmtM(v), font: tickFont } } }
+      }
+    });
+  } else { // share
+    const total = getSeries(id);
+    const datasets = kids.map((k, i) => {
+      const s = getSeries(k.id);
+      const shareVals = s ? s.slice(start, end+1).map((v, j) => {
+        const t = total ? total[start+j] : null;
+        return (v !== null && t) ? v/t*100 : null;
+      }) : [];
+      return {
+        label: k.name,
+        data: shareVals,
+        backgroundColor: alpha(CHIP_COLORS[i % CHIP_COLORS.length], 0.8),
+        borderColor: CHIP_COLORS[i % CHIP_COLORS.length],
+        borderWidth: 1
+      };
+    });
+    explorerChart = new Chart(ctx, {
+      type: 'bar',
+      data: { labels: slicedDates, datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { labels: { font: { size: 9 }, boxWidth: 10 } }, tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + c.raw?.toFixed(1) + '%' } } },
+        scales: { ...baseScales, x: { ...baseScales.x, stacked: true }, y: { ...baseScales.y, stacked: true, max: 100, ticks: { callback: v => v+'%', font: tickFont } } }
+      }
+    });
+  }
+}
+
+function setExplorerChart(mode, btn) {
+  explorerChartMode = mode;
+  document.querySelectorAll('#s-explorer .toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  explorerRedraw();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SECTION 4: GROWTH RATES
+// ═══════════════════════════════════════════════════════════════════
+let growthChart = null;
+let growthLineChart = null;
+
+function getSectorGrowthForYear(sectorId, year) {
+  // Compare annual average of year vs year-1
+  const curAvg = getValForYear(sectorId, String(year));
+  const prevAvg = getValForYear(sectorId, String(year - 1));
+  if (!curAvg || !prevAvg) return null;
+  return (curAvg - prevAvg) / prevAvg * 100;
+}
+
+function getLatestYear() {
+  const lastDate = dates[dates.length - 1];
+  return parseInt(lastDate.slice(0, 4));
+}
+
+let growthYearMode = 'latest';
+function buildGrowthChart(yearMode) {
+  growthYearMode = yearMode;
+  let year;
+  if (yearMode === 'latest') year = getLatestYear();
+  else year = parseInt(yearMode);
+
+  const growthVals = MAJOR_SECTORS.map(s => getSectorGrowthForYear(s.id, year));
+  const sorted = MAJOR_SECTORS.map((s,i) => ({ label: s.label, val: growthVals[i] }))
+    .filter(x => x.val !== null)
+    .sort((a,b) => b.val - a.val);
+
+  const ctx = document.getElementById('chart-growth').getContext('2d');
+  if (growthChart) growthChart.destroy();
+
+  growthChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: sorted.map(s => s.label),
+      datasets: [{
+        label: `YoY Growth — ${year}`,
+        data: sorted.map(s => s.val),
+        backgroundColor: sorted.map(s => s.val >= 0 ? alpha('#10b981',0.75) : alpha('#f43f5e',0.75)),
+        borderColor: sorted.map(s => s.val >= 0 ? '#10b981' : '#f43f5e'),
+        borderWidth: 1,
+        borderRadius: 4
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: c => ' ' + fmtPct(c.raw) } }
+      },
+      scales: {
+        x: { grid: { color: 'rgba(30,45,74,0.6)' }, ticks: { callback: v => v.toFixed(0)+'%', font: tickFont }, border: { dash: [3,3] } },
+        y: { grid: { display: false }, ticks: { font: { size: 9, family: 'Inter' } } }
+      }
+    }
+  });
+}
+
+function setGrowthYear(yearMode, btn) {
+  document.querySelectorAll('#s-growth .toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  buildGrowthChart(yearMode);
+}
+
+function buildGrowthLine() {
+  const s = getSeries(ALL_ID);
+  const momVals = s.map((v, i) => {
+    if (i < 12 || v === null || s[i-12] === null) return null;
+    return (v - s[i-12]) / s[i-12] * 100;
+  });
+  const ctx = document.getElementById('chart-growth-line').getContext('2d');
+  growthLineChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: dates,
+      datasets: [{
+        label: 'YoY Growth — All Industries',
+        data: momVals,
+        backgroundColor: momVals.map(v => v === null ? 'transparent' : v >= 0 ? alpha('#10b981',0.65) : alpha('#f43f5e',0.65)),
+        borderColor: momVals.map(v => v === null ? 'transparent' : v >= 0 ? '#10b981' : '#f43f5e'),
+        borderWidth: 0.5
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' YoY: ' + fmtPct(c.raw) } } },
+      scales: {
+        x: { grid: { color: 'rgba(30,45,74,0.4)' }, ticks: { maxTicksLimit: 14, font: tickFont } },
+        y: { grid: { color: 'rgba(30,45,74,0.6)' }, ticks: { callback: v => v.toFixed(0)+'%', font: tickFont } }
+      }
+    }
+  });
+}
+</script>
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// SECTION 5: KEY SECTORS
+// ═══════════════════════════════════════════════════════════════════
+
+// ICT
+let ictChart = null;
+const ICT_ID   = hier.find(h => h.code === '[T013]')?.id;
+const ICT_MFG  = hier.find(h => h.code === '[T014]')?.id;
+const ICT_SVC  = hier.find(h => h.code === '[T015]')?.id;
+
+function buildICT(mode) {
+  const ctx = document.getElementById('chart-ict').getContext('2d');
+  if (ictChart) ictChart.destroy();
+  if (mode === 'total') {
+    const s = getSeries(ICT_ID);
+    const grad = makeGradient(ctx, '#8b5cf6', 240);
+    ictChart = new Chart(ctx, {
+      type: 'line',
+      data: { labels: dates, datasets: [{ label: 'ICT Sector Total', data: s, borderColor: '#8b5cf6', backgroundColor: grad, fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + fmtM(c.raw) } } },
+        scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => fmtM(v), font: tickFont } } }
+      }
+    });
+  } else {
+    const mfg = getSeries(ICT_MFG);
+    const svc = getSeries(ICT_SVC);
+    ictChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: dates,
+        datasets: [
+          { label: 'ICT Manufacturing', data: mfg, borderColor: '#8b5cf6', backgroundColor: alpha('#8b5cf6',0.1), fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3 },
+          { label: 'ICT Services', data: svc, borderColor: '#06b6d4', backgroundColor: alpha('#06b6d4',0.1), fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { labels: { font: { size: 9 }, boxWidth: 10 } }, tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmtM(c.raw) } } },
+        scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => fmtM(v), font: tickFont } } }
+      }
+    });
+  }
+}
+
+function setICTMode(mode, btn) {
+  document.querySelectorAll('#chart-ict').forEach(() => {});
+  const parent = document.getElementById('chart-ict').closest('.card').querySelectorAll('.toggle-btn');
+  parent.forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  buildICT(mode);
+}
+
+// ENERGY
+let energyChart = null;
+const ENERGY_ID   = hier.find(h => h.code === '[T016]')?.id;
+const OIL_GAS_ID  = hier.find(h => h.code === '[211]')?.id;
+const PIPELINE_ID = hier.find(h => h.code === '[486]')?.id;
+const UTILITY_ID  = hier.find(h => h.code === '[22]')?.id;
+
+function buildEnergy(mode) {
+  const ctx = document.getElementById('chart-energy').getContext('2d');
+  if (energyChart) energyChart.destroy();
+  if (mode === 'sector') {
+    const s = getSeries(ENERGY_ID);
+    const grad = makeGradient(ctx, '#f59e0b', 240);
+    energyChart = new Chart(ctx, {
+      type: 'line',
+      data: { labels: dates, datasets: [{ label: 'Energy Sector Total', data: s, borderColor: '#f59e0b', backgroundColor: grad, fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + fmtM(c.raw) } } },
+        scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => fmtM(v), font: tickFont } } }
+      }
+    });
+  } else {
+    const og = getSeries(OIL_GAS_ID);
+    const pl = getSeries(PIPELINE_ID);
+    const ut = getSeries(UTILITY_ID);
+    energyChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: dates,
+        datasets: [
+          { label: 'Oil & Gas Extraction', data: og, borderColor: '#f59e0b', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 0, tension: 0.3 },
+          { label: 'Pipeline Transportation', data: pl, borderColor: '#fb923c', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 0, tension: 0.3 },
+          { label: 'Utilities', data: ut, borderColor: '#fbbf24', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 0, tension: 0.3 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { labels: { font: { size: 9 }, boxWidth: 10 } }, tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmtM(c.raw) } } },
+        scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => fmtM(v), font: tickFont } } }
+      }
+    });
+  }
+}
+
+function setEnergyMode(mode, btn) {
+  const parent = document.getElementById('chart-energy').closest('.card').querySelectorAll('.toggle-btn');
+  parent.forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  buildEnergy(mode);
+}
+
+// REAL ESTATE & FINANCE
+let refiChart = null;
+const FIN_ID = hier.find(h => h.code === '[52]')?.id;
+const RE_ID  = hier.find(h => h.code === '[53]')?.id;
+
+function buildREFI(mode) {
+  const ctx = document.getElementById('chart-refi').getContext('2d');
+  if (refiChart) refiChart.destroy();
+  const fi = getSeries(FIN_ID);
+  const re = getSeries(RE_ID);
+  let datasets = [];
+  if (mode === 'both' || mode === 'fi') datasets.push({ label: 'Finance & Insurance', data: fi, borderColor: '#10b981', backgroundColor: mode==='both'?alpha('#10b981',0.1):'transparent', fill: mode==='fi', borderWidth: 2, pointRadius: 0, tension: 0.3 });
+  if (mode === 'both' || mode === 're') datasets.push({ label: 'Real Estate & Leasing', data: re, borderColor: '#34d399', backgroundColor: mode==='both'?alpha('#34d399',0.1):'transparent', fill: mode==='re', borderWidth: 2, pointRadius: 0, tension: 0.3 });
+  refiChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels: dates, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { labels: { font: { size: 9 }, boxWidth: 10 } }, tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmtM(c.raw) } } },
+      scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => fmtM(v), font: tickFont } } }
+    }
+  });
+}
+
+function setREFIMode(mode, btn) {
+  const parent = document.getElementById('chart-refi').closest('.card').querySelectorAll('.toggle-btn');
+  parent.forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  buildREFI(mode);
+}
+
+// PUBLIC SECTOR
+let pubChart = null;
+const PUB_SECTOR_ID = hier.find(h => h.code === '[T018]')?.id;
+const PUB_ADMIN_ID  = hier.find(h => h.code === '[91]')?.id;
+const EDU_ID        = hier.find(h => h.code === '[61]')?.id;
+const HEALTH_ID     = hier.find(h => h.code === '[62]')?.id;
+
+function buildPublic(mode) {
+  const ctx = document.getElementById('chart-public').getContext('2d');
+  if (pubChart) pubChart.destroy();
+  const total = getSeries(ALL_ID);
+  const pub = getSeries(PUB_SECTOR_ID);
+
+  if (mode === 'share') {
+    const shareVals = pub.map((v,i) => total && total[i] ? v/total[i]*100 : null);
+    const grad = makeGradient(ctx, '#f43f5e', 240);
+    pubChart = new Chart(ctx, {
+      type: 'line',
+      data: { labels: dates, datasets: [{ label: 'Public Sector % of GDP', data: shareVals, borderColor: '#f43f5e', backgroundColor: grad, fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' Public: ' + c.raw?.toFixed(1) + '% of GDP' } } },
+        scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => v.toFixed(0)+'%', font: tickFont } } }
+      }
+    });
+  } else if (mode === 'level') {
+    const grad = makeGradient(ctx, '#f43f5e', 240);
+    pubChart = new Chart(ctx, {
+      type: 'line',
+      data: { labels: dates, datasets: [{ label: 'Public Sector GDP', data: pub, borderColor: '#f43f5e', backgroundColor: grad, fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + fmtM(c.raw) } } },
+        scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => fmtM(v), font: tickFont } } }
+      }
+    });
+  } else {
+    const pa = getSeries(PUB_ADMIN_ID);
+    const ed = getSeries(EDU_ID);
+    const he = getSeries(HEALTH_ID);
+    pubChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: dates,
+        datasets: [
+          { label: 'Public Sector (aggregate)', data: pub, borderColor: '#f43f5e', borderWidth: 2, pointRadius: 0, tension: 0.3, backgroundColor: 'transparent' },
+          { label: 'Public Administration', data: pa, borderColor: '#fb7185', borderWidth: 1.5, pointRadius: 0, tension: 0.3, backgroundColor: 'transparent', borderDash: [4,2] },
+          { label: 'Education', data: ed, borderColor: '#fda4af', borderWidth: 1.5, pointRadius: 0, tension: 0.3, backgroundColor: 'transparent', borderDash: [4,2] },
+          { label: 'Health Care', data: he, borderColor: '#fecdd3', borderWidth: 1.5, pointRadius: 0, tension: 0.3, backgroundColor: 'transparent', borderDash: [4,2] }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { labels: { font: { size: 9 }, boxWidth: 10 } }, tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmtM(c.raw) } } },
+        scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => fmtM(v), font: tickFont } } }
+      }
+    });
+  }
+}
+
+function setPubMode(mode, btn) {
+  const parent = document.getElementById('chart-public').closest('.card').querySelectorAll('.toggle-btn');
+  parent.forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  buildPublic(mode);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SECTION 6: COMPARISON (INDEXED)
+// ═══════════════════════════════════════════════════════════════════
+let compChart = null;
+let compBase = '1997';
+let compHidden = new Set();
+
+const COMP_SECTORS = [
+  { code: '[11]', label: 'Agriculture' },
+  { code: '[21]', label: 'Mining & Oil/Gas' },
+  { code: '[23]', label: 'Construction' },
+  { code: '[31-33]', label: 'Manufacturing' },
+  { code: '[41]', label: 'Wholesale Trade' },
+  { code: '[44-45]', label: 'Retail Trade' },
+  { code: '[51]', label: 'Information & Culture' },
+  { code: '[52]', label: 'Finance & Insurance' },
+  { code: '[53]', label: 'Real Estate' },
+  { code: '[54]', label: 'Professional & Scientific' },
+  { code: '[61]', label: 'Education' },
+  { code: '[62]', label: 'Health Care' },
+  { code: '[91]', label: 'Public Administration' }
+].map(s => ({ ...s, id: byCode[s.code]?.id })).filter(s => s.id);
+
+function getBaseVal(id, baseYear) {
+  // Average of base year
+  return getValForYear(id, baseYear + '-01' <= dates[0] ? String(parseInt(baseYear)+1) : baseYear) || getValForYear(id, baseYear);
+}
+
+function buildComparison() {
+  const ctx = document.getElementById('chart-comparison').getContext('2d');
+  if (compChart) compChart.destroy();
+
+  const baseYear = compBase;
+  const baseIdx = dates.findIndex(d => d.startsWith(baseYear));
+
+  const datasets = COMP_SECTORS.map((s, i) => {
+    const raw = getSeries(s.id);
+    if (!raw) return null;
+    const baseVal = raw[baseIdx] || raw.slice(baseIdx, baseIdx+12).find(v => v !== null);
+    if (!baseVal) return null;
+    const indexed = raw.map(v => v !== null ? v / baseVal * 100 : null);
+    return {
+      label: s.label,
+      data: indexed,
+      borderColor: PALETTE[i],
+      backgroundColor: 'transparent',
+      borderWidth: 1.5,
+      pointRadius: 0,
+      tension: 0.2,
+      hidden: compHidden.has(s.id)
+    };
+  }).filter(Boolean);
+
+  compChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels: dates, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + c.raw?.toFixed(0) } }
+      },
+      scales: {
+        x: { grid: { color: 'rgba(30,45,74,0.5)' }, ticks: { maxTicksLimit: 14, font: tickFont } },
+        y: { grid: { color: 'rgba(30,45,74,0.5)' }, ticks: { callback: v => v.toFixed(0), font: tickFont } }
+      }
+    }
+  });
+
+  // Build legend
+  const legEl = document.getElementById('comparison-legend');
+  legEl.innerHTML = COMP_SECTORS.map((s, i) => {
+    const hidden = compHidden.has(s.id);
+    return `<div class="legend-item ${hidden?'hidden':''}" id="leg-${s.id}" onclick="toggleCompSector(${s.id})">
+      <div class="legend-dot" style="background:${PALETTE[i]}"></div>
+      <span>${s.label}</span>
+    </div>`;
+  }).join('');
+}
+
+function toggleCompSector(id) {
+  if (compHidden.has(id)) compHidden.delete(id); else compHidden.add(id);
+  buildComparison();
+}
+
+function setIndexBase(year, btn) {
+  compBase = year;
+  document.querySelectorAll('#index-base-toggle .toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  buildComparison();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SECTION 6b: SHOCK COMPARISON
+// ═══════════════════════════════════════════════════════════════════
+let shockChart = null;
+
+function buildShockChart() {
+  // GFC: peak ~2008-09, trough ~2009-05
+  // COVID: peak ~2020-01, trough ~2020-04
+  function getPeakTrough(id, peakDate, troughDate) {
+    const pi = dates.indexOf(peakDate);
+    const ti = dates.indexOf(troughDate);
+    if (pi < 0 || ti < 0) return null;
+    const s = getSeries(id);
+    if (!s) return null;
+    const peak = s[pi]; const trough = s[ti];
+    if (!peak || !trough) return null;
+    return (trough - peak) / peak * 100;
+  }
+
+  const sectors = COMP_SECTORS;
+  const gfcDrops = sectors.map(s => getPeakTrough(s.id, '2008-10', '2009-06'));
+  const covidDrops = sectors.map(s => getPeakTrough(s.id, '2020-01', '2020-04'));
+
+  const ctx = document.getElementById('chart-shocks').getContext('2d');
+  if (shockChart) shockChart.destroy();
+  shockChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: sectors.map(s => s.label),
+      datasets: [
+        {
+          label: 'GFC 2008-09 (Peak to Trough)',
+          data: gfcDrops,
+          backgroundColor: alpha('#f43f5e', 0.65),
+          borderColor: '#f43f5e',
+          borderWidth: 1,
+          borderRadius: 3
+        },
+        {
+          label: 'COVID-19 2020 (Peak to Trough)',
+          data: covidDrops,
+          backgroundColor: alpha('#f59e0b', 0.65),
+          borderColor: '#f59e0b',
+          borderWidth: 1,
+          borderRadius: 3
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { labels: { font: { size: 10 }, boxWidth: 12, color: '#94a3b8' } },
+        tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmtPct(c.raw) } }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 9, family: 'Inter' } } },
+        y: { grid: { color: 'rgba(30,45,74,0.6)' }, ticks: { callback: v => v.toFixed(0)+'%', font: tickFont } }
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// NAV SCROLL
+// ═══════════════════════════════════════════════════════════════════
+function scrollTo(selector) {
+  document.querySelector(selector)?.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// INIT — BUILD ALL CHARTS
+// ═══════════════════════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  buildOverview();
+  buildGoodsServices();
+  buildServicesShare();
+  updateDonut(2025);
+  populateExplorerSelect();
+  buildGrowthChart('latest');
+  buildGrowthLine();
+  buildICT('total');
+  buildEnergy('sector');
+  buildREFI('both');
+  buildPublic('share');
+  buildComparison();
+  buildShockChart();
+
+  // Active nav highlight on scroll
+  const sections = document.querySelectorAll('.section');
+  const tabs = document.querySelectorAll('.nav-tab');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        tabs.forEach(t => t.classList.remove('active'));
+        const idx = [...sections].indexOf(e.target);
+        if (tabs[idx]) tabs[idx].classList.add('active');
+      }
+    });
+  }, { threshold: 0.2 });
+  sections.forEach(s => observer.observe(s));
+});
+</script>
+</body>
+</html>
