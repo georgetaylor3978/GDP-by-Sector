@@ -447,12 +447,12 @@ footer {
 <!-- NAV -->
 <nav class="nav-bar">
   <div class="nav-inner">
-    <button class="nav-tab active" onclick="scrollTo('#s-overview')">Overview</button>
-    <button class="nav-tab" onclick="scrollTo('#s-composition')">Composition</button>
-    <button class="nav-tab" onclick="scrollTo('#s-explorer')">Industry Explorer</button>
-    <button class="nav-tab" onclick="scrollTo('#s-growth')">Growth Rates</button>
-    <button class="nav-tab" onclick="scrollTo('#s-sectors')">Key Sectors</button>
-    <button class="nav-tab" onclick="scrollTo('#s-comparison')">Comparison</button>
+    <button class="nav-tab active" onclick="navScrollTo('#s-overview')">Overview</button>
+    <button class="nav-tab" onclick="navScrollTo('#s-composition')">Composition</button>
+    <button class="nav-tab" onclick="navScrollTo('#s-explorer')">Industry Explorer</button>
+    <button class="nav-tab" onclick="navScrollTo('#s-growth')">Growth Rates</button>
+    <button class="nav-tab" onclick="navScrollTo('#s-sectors')">Key Sectors</button>
+    <button class="nav-tab" onclick="navScrollTo('#s-comparison')">Comparison</button>
   </div>
 </nav>
 
@@ -519,7 +519,7 @@ footer {
       <h2 class="section-title">The Two Economies — Goods vs. Services</h2>
       <p class="section-desc">Canada's economy has undergone a structural transformation: services now make up roughly 70% of GDP. Toggle between stacked and separate views to compare trajectories.</p>
     </div>
-    <div class="toggle-group">
+    <div class="toggle-group" id="gs-btns">
       <button class="toggle-btn cyan active" onclick="setGoodsMode('stacked',this)" id="gs-stack">Stacked</button>
       <button class="toggle-btn cyan" onclick="setGoodsMode('separate',this)" id="gs-sep">Separate Lines</button>
       <button class="toggle-btn cyan" onclick="setGoodsMode('share',this)" id="gs-share">% Share</button>
@@ -688,7 +688,7 @@ footer {
       <div class="section-label" style="margin-bottom:0.4rem">Digital Economy</div>
       <div class="section-title" style="font-size:1rem;margin-bottom:0.15rem">ICT Sector — Information & Communication Technology</div>
       <div class="section-desc" style="font-size:0.75rem;margin-bottom:0.75rem">Total ICT, manufacturing vs. services split. Canada's tech transformation since 1997.</div>
-      <div class="toggle-group" style="margin-bottom:0.75rem">
+      <div class="toggle-group" id="ict-btns" style="margin-bottom:0.75rem">
         <button class="toggle-btn purple active" onclick="setICTMode('total',this)">Total</button>
         <button class="toggle-btn purple" onclick="setICTMode('split',this)">Mfg vs Services</button>
       </div>
@@ -704,7 +704,7 @@ footer {
       <div class="section-label" style="margin-bottom:0.4rem;color:var(--accent4)">Resources</div>
       <div class="section-title" style="font-size:1rem;margin-bottom:0.15rem">Energy Sector — Oil, Gas, Pipelines & Utilities</div>
       <div class="section-desc" style="font-size:0.75rem;margin-bottom:0.75rem">Energy sector GDP from oil sands to pipelines. Commodity cycles and Alberta's economic engine.</div>
-      <div class="toggle-group" style="margin-bottom:0.75rem">
+      <div class="toggle-group" id="energy-btns" style="margin-bottom:0.75rem">
         <button class="toggle-btn amber active" onclick="setEnergyMode('sector',this)">Energy Total</button>
         <button class="toggle-btn amber" onclick="setEnergyMode('components',this)">Components</button>
       </div>
@@ -720,7 +720,7 @@ footer {
       <div class="section-label" style="margin-bottom:0.4rem;color:var(--accent5)">Capital Markets</div>
       <div class="section-title" style="font-size:1rem;margin-bottom:0.15rem">Real Estate & Financial Services — A Growing Weight</div>
       <div class="section-desc" style="font-size:0.75rem;margin-bottom:0.75rem">Finance & insurance alongside real estate, including owner-occupied dwellings. Together among Canada's largest sectors.</div>
-      <div class="toggle-group" style="margin-bottom:0.75rem">
+      <div class="toggle-group" id="refi-btns" style="margin-bottom:0.75rem">
         <button class="toggle-btn green active" onclick="setREFIMode('both',this)">Both</button>
         <button class="toggle-btn green" onclick="setREFIMode('re',this)">Real Estate</button>
         <button class="toggle-btn green" onclick="setREFIMode('fi',this)">Finance & Ins.</button>
@@ -737,7 +737,7 @@ footer {
       <div class="section-label" style="margin-bottom:0.4rem;color:var(--accent6)">Government</div>
       <div class="section-title" style="font-size:1rem;margin-bottom:0.15rem">Public Sector Footprint — Government's Share of the Economy</div>
       <div class="section-desc" style="font-size:0.75rem;margin-bottom:0.75rem">Public sector GDP relative to the total economy. Includes education, health, and public administration.</div>
-      <div class="toggle-group" style="margin-bottom:0.75rem">
+      <div class="toggle-group" id="pub-btns" style="margin-bottom:0.75rem">
         <button class="toggle-btn active" onclick="setPubMode('share',this)">% of GDP</button>
         <button class="toggle-btn" onclick="setPubMode('level',this)">Absolute ($M)</button>
         <button class="toggle-btn" onclick="setPubMode('components',this)">Components</button>
@@ -810,1085 +810,435 @@ footer {
     </p>
   </div>
 </footer>
+
 <script>
+﻿// ═══════════════════════════════════════════════════════════════════
+// CANADA GDP BY INDUSTRY DASHBOARD
+// Stats Can Table 36-10-0434-03
 // ═══════════════════════════════════════════════════════════════════
-// DATA ACCESS HELPERS
-// ═══════════════════════════════════════════════════════════════════
-const D = window.GDP_DATA;
-const dates = D.dates;
-const hier = D.hierarchy;
-const series = D.series;
-
-// Build maps
-const byId = {};
-const byCode = {};
-const children = {}; // parentId -> [children]
-for (const h of hier) {
-  byId[h.id] = h;
-  byCode[h.code] = h;
-  if (!children[h.parentId]) children[h.parentId] = [];
-  children[h.parentId].push(h);
+const GD = window.GDP_DATA;
+const dates  = GD.dates;
+const hier   = GD.hierarchy;
+const series = GD.series;
+const byId={}, byCode={}, childMap={};
+for(const h of hier){
+  byId[h.id]=h; byCode[h.code]=h;
+  const pk=h.parentId;
+  if(!childMap[pk]) childMap[pk]=[];
+  childMap[pk].push(h);
 }
+function getSeries(id){ return id!=null?(series[id]||null):null; }
+function getLatestVal(id){ const s=getSeries(id); if(!s) return null; for(let i=s.length-1;i>=0;i--) if(s[i]!==null) return s[i]; return null; }
+function getValForYear(id,year){ const s=getSeries(id); if(!s) return null; const yr=String(year); let sum=0,cnt=0; for(let i=0;i<dates.length;i++) if(dates[i].startsWith(yr)&&s[i]!==null){sum+=s[i];cnt++;} return cnt?sum/cnt:null; }
+function getYoY(id){ const s=getSeries(id); if(!s) return null; let li=s.length-1; while(li>=0&&s[li]===null)li--; if(li<12)return null; const cur=s[li],prev=s[li-12]; return (cur&&prev)?(cur-prev)/prev*100:null; }
+function getAnnualGrowth(id,year){ const c=getValForYear(id,year),p=getValForYear(id,year-1); return (c&&p)?(c-p)/p*100:null; }
+function fmtM(v){ if(v==null)return '--'; if(v>=1e6)return '
+</html>
++(v/1e6).toFixed(1)+'T'; if(v>=1e3)return '
+</html>
++(v/1e3).toFixed(0)+'B'; return '
+</html>
++v.toFixed(0)+'M'; }
+function fmtPct(v){ if(v==null)return '--'; return (v>=0?'+':'')+v.toFixed(1)+'%'; }
 
-function getSeries(id) { return series[id] || null; }
-function getLatestVal(id) {
-  const s = getSeries(id); if (!s) return null;
-  for (let i = s.length - 1; i >= 0; i--) { if (s[i] !== null) return s[i]; }
-  return null;
-}
-function getValForDate(id, dateStr) {
-  const idx = dates.indexOf(dateStr);
-  if (idx < 0) return null;
-  const s = getSeries(id);
-  return s ? s[idx] : null;
-}
-function getValForYear(id, year) {
-  // average all months of that year
-  const months = dates.reduce((acc, d, i) => { if (d.startsWith(year)) acc.push(i); return acc; }, []);
-  if (!months.length) return null;
-  const s = getSeries(id); if (!s) return null;
-  const vals = months.map(i => s[i]).filter(v => v !== null);
-  return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
-}
-function getYoY(id) {
-  const s = getSeries(id); if (!s) return null;
-  let li = s.length - 1;
-  while (li >= 0 && s[li] === null) li--;
-  if (li < 12) return null;
-  const cur = s[li]; const prev = s[li - 12];
-  if (!cur || !prev) return null;
-  return (cur - prev) / prev * 100;
-}
-function fmtM(v) {
-  if (v === null || v === undefined) return '—';
-  if (v >= 1e6) return '$' + (v/1e6).toFixed(1) + 'T';
-  if (v >= 1e3) return '$' + (v/1e3).toFixed(0) + 'B';
-  return '$' + v.toFixed(0) + 'M';
-}
-function fmtPct(v) {
-  if (v === null || v === undefined) return '—';
-  return (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
-}
+// Chart.js setup
+Chart.defaults.color='#94a3b8';
+Chart.defaults.borderColor='#1e2d4a';
+Chart.defaults.font.family='Inter, sans-serif';
+const PALETTE=['#3b82f6','#06b6d4','#8b5cf6','#10b981','#f59e0b','#f43f5e','#ec4899','#84cc16','#0ea5e9','#d946ef','#fb923c','#34d399','#a78bfa','#38bdf8','#facc15','#f87171','#4ade80','#60a5fa','#c084fc','#fbbf24'];
+function rgba(h,a){ const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16); return `rgba(${r},${g},${b},${a})`; }
+function mkGrad(ctx,color,ht){ const g=ctx.createLinearGradient(0,0,0,ht); g.addColorStop(0,rgba(color,0.42)); g.addColorStop(1,rgba(color,0.02)); return g; }
+const tF={size:10,family:'Inter, sans-serif'};
+const gColor='rgba(30,45,74,0.7)';
+const bX={grid:{color:gColor},ticks:{maxTicksLimit:12,font:tF}};
+const bY={grid:{color:gColor},ticks:{font:tF}};
+const bO={responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false}};
 
-// Date filtering
-function getDateRange(mode) {
-  if (mode === 'all') return { start: 0, end: dates.length - 1 };
-  if (mode === '10') { const d = new Date(); d.setFullYear(d.getFullYear()-10); return { start: dates.findIndex(x => x >= d.toISOString().slice(0,7)), end: dates.length-1 }; }
-  if (mode === '5')  { const d = new Date(); d.setFullYear(d.getFullYear()-5); return { start: dates.findIndex(x => x >= d.toISOString().slice(0,7)), end: dates.length-1 }; }
-  if (mode === '20') { return { start: dates.findIndex(x => x >= '2000-01'), end: dates.findIndex(x => x >= '2021-01') }; }
-  return { start: 0, end: dates.length - 1 };
-}
-
-// Chart.js defaults
-Chart.defaults.color = '#94a3b8';
-Chart.defaults.borderColor = '#1e2d4a';
-Chart.defaults.font.family = 'Inter, sans-serif';
-
-// ── Colour palette ───────────────────────────────────────────────
-const PALETTE = [
-  '#3b82f6','#06b6d4','#8b5cf6','#10b981','#f59e0b',
-  '#f43f5e','#ec4899','#84cc16','#0ea5e9','#d946ef',
-  '#fb923c','#34d399','#a78bfa','#38bdf8','#facc15',
-  '#f87171','#4ade80','#60a5fa','#c084fc','#fbbf24'
-];
-const alpha = (hex, a) => {
-  const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
-  return `rgba(${r},${g},${b},${a})`;
-};
-
-function makeGradient(ctx, color, h) {
-  const g = ctx.createLinearGradient(0,0,0,h);
-  g.addColorStop(0, alpha(color, 0.5));
-  g.addColorStop(1, alpha(color, 0.02));
-  return g;
-}
-
-const tickFont = { size: 10, family: 'Inter, sans-serif' };
-const baseScales = {
-  x: { grid: { color: 'rgba(30,45,74,0.6)' }, ticks: { maxTicksLimit: 10, font: tickFont } },
-  y: { grid: { color: 'rgba(30,45,74,0.6)' }, ticks: { font: tickFont } }
-};
-
-// ═══════════════════════════════════════════════════════════════════
-// SECTION 1: OVERVIEW — GDP TOTAL
-// ═══════════════════════════════════════════════════════════════════
-let overviewChart = null;
-let overviewMode = 'level';
-
-const ALL_ID = hier.find(h => h.code === '[T001]')?.id;
-
-function buildOverviewKPIs() {
-  const s = getSeries(ALL_ID); if (!s) return;
-  const validPairs = s.map((v,i)=>({v,d:dates[i]})).filter(p=>p.v!==null);
-  const latest = validPairs[validPairs.length-1];
-  const peak = validPairs.reduce((a,b) => b.v > a.v ? b : a);
-  const first = validPairs[0];
-  const yoy = getYoY(ALL_ID);
-  const years = (new Date(latest.d) - new Date(first.d)) / (1000*60*60*24*365.25);
-  const cagr = (Math.pow(latest.v / first.v, 1/years) - 1) * 100;
-  document.getElementById('kpi-latest').textContent = fmtM(latest.v);
-  document.getElementById('kpi-yoy').textContent = fmtPct(yoy) + ' YoY';
-  document.getElementById('kpi-yoy').className = 'kpi-change ' + (yoy >= 0 ? 'pos' : 'neg');
-  document.getElementById('kpi-peak').textContent = fmtM(peak.v);
-  document.getElementById('kpi-peak-date').textContent = peak.d;
-  document.getElementById('kpi-growth').textContent = fmtPct((latest.v/first.v-1)*100);
-  document.getElementById('kpi-cagr').textContent = '+' + cagr.toFixed(1) + '% / yr';
-}
-
-function buildOverview() {
-  buildOverviewKPIs();
-  const ctx = document.getElementById('chart-overview').getContext('2d');
-  const s = getSeries(ALL_ID);
-  const vals = overviewMode === 'level' ? s : s.map(v => v === null ? null : v / s.find(x=>x!==null) * 100);
-  const gradient = makeGradient(ctx, '#3b82f6', 380);
-
-  const annotations = {
-    dot_gfc: { type:'point', xValue:'2009-01', yValue: vals[dates.indexOf('2009-01')], backgroundColor:'#f43f5e', radius:5 },
-    dot_covid: { type:'point', xValue:'2020-04', yValue: vals[dates.indexOf('2020-04')], backgroundColor:'#f59e0b', radius:5 }
-  };
-
-  overviewChart = new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels: dates,
-      datasets: [{
-        label: overviewMode === 'level' ? 'GDP — All Industries ($M)' : 'GDP Index (1997=100)',
-        data: vals,
-        borderColor: '#3b82f6',
-        backgroundColor: gradient,
-        borderWidth: 2,
-        pointRadius: 0,
-        pointHoverRadius: 4,
-        fill: true,
-        tension: 0.3
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: {
-            label: ctx => overviewMode === 'level' ? ' ' + fmtM(ctx.raw) : ' Index: ' + ctx.raw?.toFixed(1)
-          }
-        }
-      },
-      scales: {
-        x: { grid: { color: 'rgba(30,45,74,0.6)' }, ticks: { maxTicksLimit: 14, font: tickFont } },
-        y: {
-          grid: { color: 'rgba(30,45,74,0.6)' },
-          ticks: {
-            font: tickFont,
-            callback: v => overviewMode === 'level' ? fmtM(v) : v.toFixed(0)
-          }
-        }
-      }
-    }
-  });
-
-  // Add recession shading via annotation-like approach using chart plugins
-  addRecessionBands(overviewChart);
-}
-
-function addRecessionBands(chart) {
-  // We'll overlay recession bands via a custom plugin
-  // This is a lightweight approach
-  const recessions = [
-    { start: '2008-10', end: '2009-06', label: 'GFC' },
-    { start: '2020-02', end: '2020-06', label: 'COVID' }
-  ];
-  // Store on chart for afterDraw
-  chart._recessions = recessions;
-  const orig = chart.draw.bind(chart);
-  chart.draw = function() {
-    orig();
-    const meta = chart.getDatasetMeta(0);
-    if (!meta.data.length) return;
-    const ctx2 = chart.ctx;
-    const xScale = chart.scales.x;
-    recessions.forEach(r => {
-      const xi = dates.indexOf(r.start);
-      const xe = dates.indexOf(r.end);
-      if (xi < 0 || xe < 0) return;
-      const x1 = xScale.getPixelForIndex(xi);
-      const x2 = xScale.getPixelForIndex(xe);
-      const yTop = chart.chartArea.top;
-      const yBot = chart.chartArea.bottom;
-      ctx2.save();
-      ctx2.fillStyle = 'rgba(244,63,94,0.08)';
-      ctx2.fillRect(x1, yTop, x2-x1, yBot-yTop);
-      ctx2.fillStyle = 'rgba(244,63,94,0.5)';
-      ctx2.font = '10px Inter';
-      ctx2.fillText(r.label, x1+4, yTop+14);
-      ctx2.restore();
-    });
-  };
-}
-
-function setOverviewMode(mode, btn) {
-  overviewMode = mode;
-  document.querySelectorAll('#overview-toggle .toggle-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  if (overviewChart) overviewChart.destroy();
-  buildOverview();
-}
-
-// ═══════════════════════════════════════════════════════════════════
-// SECTION 2: GOODS VS SERVICES
-// ═══════════════════════════════════════════════════════════════════
-let gsChart = null, ssChart = null;
-let gsMode = 'stacked';
-
-const GOODS_ID = hier.find(h => h.code === '[T002]')?.id;
-const SERV_ID  = hier.find(h => h.code === '[T003]')?.id;
-
-function buildGoodsServices() {
-  const gs = getSeries(GOODS_ID);
-  const ss = getSeries(SERV_ID);
-  const ctx = document.getElementById('chart-goods-services').getContext('2d');
-  if (gsChart) gsChart.destroy();
-
-  const gGrad = makeGradient(ctx, '#f59e0b', 300);
-  const sGrad = makeGradient(ctx, '#06b6d4', 300);
-
-  if (gsMode === 'share') {
-    const gShare = gs.map((g,i) => {
-      const t = getValForDate(ALL_ID, dates[i]);
-      return t ? g/t*100 : null;
-    });
-    const sShare = ss.map((s,i) => {
-      const t = getValForDate(ALL_ID, dates[i]);
-      return t ? s/t*100 : null;
-    });
-    gsChart = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: dates,
-        datasets: [
-          { label: 'Goods-producing %', data: gShare, borderColor: '#f59e0b', backgroundColor: gGrad, fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3 },
-          { label: 'Services-producing %', data: sShare, borderColor: '#06b6d4', backgroundColor: sGrad, fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3 }
-        ]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: { legend: { labels: { font: { size: 10 }, boxWidth: 12 } }, tooltip: { callbacks: { label: c => ' ' + c.raw?.toFixed(1) + '% of GDP' } } },
-        scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => v.toFixed(0)+'%', font: tickFont } } }
-      }
-    });
-  } else {
-    gsChart = new Chart(ctx, {
-      type: gsMode === 'stacked' ? 'line' : 'line',
-      data: {
-        labels: dates,
-        datasets: [
-          { label: 'Goods-producing', data: gs, borderColor: '#f59e0b', backgroundColor: gsMode==='stacked'?gGrad:'transparent', fill: gsMode==='stacked', borderWidth: 2, pointRadius: 0, tension: 0.3 },
-          { label: 'Services-producing', data: ss, borderColor: '#06b6d4', backgroundColor: gsMode==='stacked'?sGrad:'transparent', fill: gsMode==='stacked', borderWidth: 2, pointRadius: 0, tension: 0.3 }
-        ]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: { legend: { labels: { font: { size: 10 }, boxWidth: 12 } }, tooltip: { callbacks: { label: c => ' ' + fmtM(c.raw) } } },
-        scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => fmtM(v), font: tickFont } } }
-      }
+// Recession bands as proper Chart.js plugin (no monkey-patching)
+Chart.register({
+  id:'recessionBands',
+  beforeDraw(chart){
+    const {ctx,chartArea,scales}=chart;
+    if(!chartArea||!scales.x) return;
+    [{s:'2008-10',e:'2009-06',l:'GFC'},{s:'2020-02',e:'2020-06',l:'COVID'}].forEach(b=>{
+      const si=dates.indexOf(b.s),ei=dates.indexOf(b.e);
+      if(si<0||ei<0) return;
+      const x1=scales.x.getPixelForValue(si),x2=scales.x.getPixelForValue(ei);
+      if(!x1||!x2) return;
+      ctx.save();
+      ctx.fillStyle='rgba(244,63,94,0.07)';
+      ctx.fillRect(x1,chartArea.top,x2-x1,chartArea.bottom-chartArea.top);
+      ctx.fillStyle='rgba(244,63,94,0.45)';
+      ctx.font='bold 9px Inter';
+      ctx.fillText(b.l,x1+3,chartArea.top+13);
+      ctx.restore();
     });
   }
-}
-
-function buildServicesShare() {
-  const gs = getSeries(GOODS_ID);
-  const ss = getSeries(SERV_ID);
-  const ctx = document.getElementById('chart-services-share').getContext('2d');
-  const sShare = ss.map((s,i) => {
-    const t = gs[i]+ss[i]; return t ? s/t*100 : null;
-  });
-  if (ssChart) ssChart.destroy();
-  const grad = makeGradient(ctx, '#06b6d4', 300);
-  ssChart = new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels: dates,
-      datasets: [{
-        label: 'Services % of (Goods+Services)',
-        data: sShare,
-        borderColor: '#06b6d4',
-        backgroundColor: grad,
-        fill: true, borderWidth: 2, pointRadius: 0, tension: 0.4
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' Services share: ' + c.raw?.toFixed(1)+'%' } } },
-      scales: { ...baseScales, y: { ...baseScales.y, min: 60, max: 80, ticks: { callback: v => v+'%', font: tickFont } } }
-    }
-  });
-}
-
-function setGoodsMode(mode, btn) {
-  gsMode = mode;
-  document.querySelectorAll('#s-composition .toggle-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  buildGoodsServices();
-}
-
-// ═══════════════════════════════════════════════════════════════════
-// SECTION 2b: DONUT — SECTOR SHARE
-// ═══════════════════════════════════════════════════════════════════
-let donutChart = null;
-
-// The major L1 NAICS sectors (direct children of All Industries, natural NAICS codes only)
-const MAJOR_SECTORS = [
-  { code: '[11]', label: 'Agriculture & Forestry' },
-  { code: '[21]', label: 'Mining, Oil & Gas' },
-  { code: '[22]', label: 'Utilities' },
-  { code: '[23]', label: 'Construction' },
-  { code: '[31-33]', label: 'Manufacturing' },
-  { code: '[41]', label: 'Wholesale Trade' },
-  { code: '[44-45]', label: 'Retail Trade' },
-  { code: '[48-49]', label: 'Transportation & Warehousing' },
-  { code: '[51]', label: 'Information & Culture' },
-  { code: '[52]', label: 'Finance & Insurance' },
-  { code: '[53]', label: 'Real Estate & Leasing' },
-  { code: '[54]', label: 'Professional & Scientific' },
-  { code: '[55]', label: 'Management of Companies' },
-  { code: '[56]', label: 'Admin & Waste Management' },
-  { code: '[61]', label: 'Education' },
-  { code: '[62]', label: 'Health Care & Social Asst.' },
-  { code: '[71]', label: 'Arts & Recreation' },
-  { code: '[72]', label: 'Accommodation & Food' },
-  { code: '[81]', label: 'Other Services' },
-  { code: '[91]', label: 'Public Administration' }
-].map(s => ({ ...s, id: byCode[s.code]?.id })).filter(s => s.id);
-
-function updateDonut(year) {
-  document.getElementById('donut-year-val').textContent = year;
-  document.getElementById('rank-year-label').textContent = year;
-  const vals = MAJOR_SECTORS.map(s => getValForYear(s.id, String(year)));
-  const total = vals.reduce((a,b) => a+(b||0), 0);
-
-  if (!donutChart) {
-    const ctx = document.getElementById('chart-donut').getContext('2d');
-    donutChart = new Chart(ctx, {
-      type: 'doughnut',
-      data: {
-        labels: MAJOR_SECTORS.map(s => s.label),
-        datasets: [{ data: vals, backgroundColor: PALETTE, borderColor: '#0a0d14', borderWidth: 2, hoverOffset: 8 }]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false, cutout: '62%',
-        plugins: {
-          legend: { position: 'right', labels: { font: { size: 9 }, boxWidth: 10, padding: 6, color: '#94a3b8' } },
-          tooltip: { callbacks: { label: c => ' ' + c.label + ': ' + (c.raw/total*100).toFixed(1) + '% (' + fmtM(c.raw) + ')' } }
-        }
-      }
-    });
-  } else {
-    donutChart.data.datasets[0].data = vals;
-    donutChart.update('active');
-  }
-
-  // Rankings
-  const ranked = MAJOR_SECTORS.map((s,i) => ({ label: s.label, val: vals[i]||0, color: PALETTE[i] }))
-    .sort((a,b) => b.val - a.val);
-  const rankEl = document.getElementById('sector-rankings');
-  rankEl.innerHTML = ranked.map((r, i) => {
-    const pct = total ? (r.val/total*100).toFixed(1) : '0';
-    const barW = total ? (r.val/ranked[0].val*100).toFixed(0) : 0;
-    return `<div style="display:flex;align-items:center;gap:0.5rem">
-      <span style="font-size:0.7rem;color:var(--text3);width:16px;text-align:right">${i+1}</span>
-      <div style="flex:1">
-        <div style="display:flex;justify-content:space-between;margin-bottom:2px">
-          <span style="font-size:0.72rem;color:var(--text2)">${r.label}</span>
-          <span style="font-size:0.72rem;color:var(--text3)">${pct}%</span>
-        </div>
-        <div style="height:4px;background:var(--border);border-radius:2px">
-          <div style="height:4px;width:${barW}%;background:${r.color};border-radius:2px;transition:width 0.4s"></div>
-        </div>
-      </div>
-    </div>`;
-  }).join('');
-}
-</script>
-<script>
-// ═══════════════════════════════════════════════════════════════════
-// SECTION 3: INDUSTRY EXPLORER
-// ═══════════════════════════════════════════════════════════════════
-let explorerChart = null;
-let explorerChartMode = 'trend';
-let currentExplorerStack = []; // breadcrumb stack of ids
-const CHIP_COLORS = [...PALETTE];
-
-function populateExplorerSelect() {
-  const sel = document.getElementById('explorer-select');
-  // Build a flat option list in a logical order (BFS from root)
-  sel.innerHTML = '';
-  function addOpts(parentId, depth) {
-    const kids = (children[parentId] || []).slice().sort((a,b) => a.name.localeCompare(b.name));
-    for (const k of kids) {
-      const opt = document.createElement('option');
-      opt.value = k.id;
-      opt.textContent = '  '.repeat(depth) + k.name + ' ' + k.code;
-      sel.appendChild(opt);
-      if (children[k.id]) addOpts(k.id, depth + 1);
-    }
-  }
-  // Start from root (parentId = null)
-  const roots = hier.filter(h => h.parentId === null);
-  for (const r of roots) {
-    const opt = document.createElement('option');
-    opt.value = r.id;
-    opt.textContent = r.name + ' ' + r.code;
-    sel.appendChild(opt);
-    addOpts(r.id, 1);
-  }
-  // Default: select All Industries
-  if (ALL_ID) sel.value = ALL_ID;
-  explorerSelectIndustry(ALL_ID);
-}
-
-function explorerSelectIndustry(idStr) {
-  const id = parseInt(idStr);
-  const node = byId[id];
-  if (!node) return;
-
-  // Build breadcrumb
-  const crumbs = [];
-  let cur = node;
-  while (cur) {
-    crumbs.unshift(cur);
-    cur = cur.parentId ? byId[cur.parentId] : null;
-  }
-  currentExplorerStack = crumbs.map(c => c.id);
-
-  const bcEl = document.getElementById('explorer-breadcrumb');
-  bcEl.innerHTML = crumbs.map((c, i) => {
-    if (i === crumbs.length - 1)
-      return `<span class="bc-current">${c.name}</span>`;
-    return `<span class="bc-item" onclick="explorerSelectIndustry(${c.id})">${c.name}</span><span class="bc-sep">/</span>`;
-  }).join('');
-
-  // Meta info
-  const latestVal = getLatestVal(id);
-  const totalLatest = getLatestVal(ALL_ID);
-  const share = latestVal && totalLatest ? (latestVal/totalLatest*100) : null;
-  const yoy = getYoY(id);
-  const kids = children[id] || [];
-  document.getElementById('explorer-meta').style.display = 'flex';
-  document.getElementById('em-code').textContent = node.code;
-  document.getElementById('em-latest').textContent = fmtM(latestVal);
-  document.getElementById('em-share').textContent = share ? share.toFixed(2)+'%' : '—';
-  document.getElementById('em-yoy').textContent = fmtPct(yoy);
-  document.getElementById('em-children').textContent = kids.length || 'None (leaf node)';
-
-  // Children chips
-  const chipsEl = document.getElementById('explorer-chips');
-  chipsEl.innerHTML = kids.map((k, i) => {
-    const c = CHIP_COLORS[i % CHIP_COLORS.length];
-    const kv = getLatestVal(k.id);
-    const kpct = latestVal && kv ? (kv/latestVal*100).toFixed(0)+'%' : '';
-    return `<button class="child-chip" style="border-color:${c};color:${c}" onclick="explorerSelectIndustry(${k.id})" title="Click to drill into ${k.name}">${k.name.split(' ').slice(0,4).join(' ')} ${kpct ? '('+kpct+')' : ''}</button>`;
-  }).join('');
-
-  explorerRedraw();
-}
-
-function explorerRedraw() {
-  const sel = document.getElementById('explorer-select');
-  const id = parseInt(sel.value);
-  const rangeMode = document.getElementById('explorer-range').value;
-  const { start, end } = getDateRange(rangeMode);
-  const slicedDates = dates.slice(start, end+1);
-  const kids = children[id] || [];
-  const ctx = document.getElementById('chart-explorer').getContext('2d');
-  if (explorerChart) explorerChart.destroy();
-
-  if (explorerChartMode === 'trend' || kids.length === 0) {
-    const s = getSeries(id);
-    const vals = s ? s.slice(start, end+1) : [];
-    const grad = makeGradient(ctx, '#8b5cf6', 340);
-    explorerChart = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: slicedDates,
-        datasets: [{
-          label: byId[id]?.name,
-          data: vals,
-          borderColor: '#8b5cf6',
-          backgroundColor: grad,
-          fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3
-        }]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + fmtM(c.raw) } } },
-        scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => fmtM(v), font: tickFont } } }
-      }
-    });
-  } else if (explorerChartMode === 'stacked') {
-    const datasets = kids.map((k, i) => {
-      const s = getSeries(k.id);
-      return {
-        label: k.name,
-        data: s ? s.slice(start, end+1) : [],
-        backgroundColor: alpha(CHIP_COLORS[i % CHIP_COLORS.length], 0.75),
-        borderColor: CHIP_COLORS[i % CHIP_COLORS.length],
-        borderWidth: 1,
-        fill: true
-      };
-    });
-    explorerChart = new Chart(ctx, {
-      type: 'bar',
-      data: { labels: slicedDates, datasets },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: { legend: { labels: { font: { size: 9 }, boxWidth: 10 } }, tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmtM(c.raw) } } },
-        scales: { ...baseScales, x: { ...baseScales.x, stacked: true }, y: { ...baseScales.y, stacked: true, ticks: { callback: v => fmtM(v), font: tickFont } } }
-      }
-    });
-  } else { // share
-    const total = getSeries(id);
-    const datasets = kids.map((k, i) => {
-      const s = getSeries(k.id);
-      const shareVals = s ? s.slice(start, end+1).map((v, j) => {
-        const t = total ? total[start+j] : null;
-        return (v !== null && t) ? v/t*100 : null;
-      }) : [];
-      return {
-        label: k.name,
-        data: shareVals,
-        backgroundColor: alpha(CHIP_COLORS[i % CHIP_COLORS.length], 0.8),
-        borderColor: CHIP_COLORS[i % CHIP_COLORS.length],
-        borderWidth: 1
-      };
-    });
-    explorerChart = new Chart(ctx, {
-      type: 'bar',
-      data: { labels: slicedDates, datasets },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: { legend: { labels: { font: { size: 9 }, boxWidth: 10 } }, tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + c.raw?.toFixed(1) + '%' } } },
-        scales: { ...baseScales, x: { ...baseScales.x, stacked: true }, y: { ...baseScales.y, stacked: true, max: 100, ticks: { callback: v => v+'%', font: tickFont } } }
-      }
-    });
-  }
-}
-
-function setExplorerChart(mode, btn) {
-  explorerChartMode = mode;
-  document.querySelectorAll('#s-explorer .toggle-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  explorerRedraw();
-}
-
-// ═══════════════════════════════════════════════════════════════════
-// SECTION 4: GROWTH RATES
-// ═══════════════════════════════════════════════════════════════════
-let growthChart = null;
-let growthLineChart = null;
-
-function getSectorGrowthForYear(sectorId, year) {
-  // Compare annual average of year vs year-1
-  const curAvg = getValForYear(sectorId, String(year));
-  const prevAvg = getValForYear(sectorId, String(year - 1));
-  if (!curAvg || !prevAvg) return null;
-  return (curAvg - prevAvg) / prevAvg * 100;
-}
-
-function getLatestYear() {
-  const lastDate = dates[dates.length - 1];
-  return parseInt(lastDate.slice(0, 4));
-}
-
-let growthYearMode = 'latest';
-function buildGrowthChart(yearMode) {
-  growthYearMode = yearMode;
-  let year;
-  if (yearMode === 'latest') year = getLatestYear();
-  else year = parseInt(yearMode);
-
-  const growthVals = MAJOR_SECTORS.map(s => getSectorGrowthForYear(s.id, year));
-  const sorted = MAJOR_SECTORS.map((s,i) => ({ label: s.label, val: growthVals[i] }))
-    .filter(x => x.val !== null)
-    .sort((a,b) => b.val - a.val);
-
-  const ctx = document.getElementById('chart-growth').getContext('2d');
-  if (growthChart) growthChart.destroy();
-
-  growthChart = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: sorted.map(s => s.label),
-      datasets: [{
-        label: `YoY Growth — ${year}`,
-        data: sorted.map(s => s.val),
-        backgroundColor: sorted.map(s => s.val >= 0 ? alpha('#10b981',0.75) : alpha('#f43f5e',0.75)),
-        borderColor: sorted.map(s => s.val >= 0 ? '#10b981' : '#f43f5e'),
-        borderWidth: 1,
-        borderRadius: 4
-      }]
-    },
-    options: {
-      indexAxis: 'y',
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: c => ' ' + fmtPct(c.raw) } }
-      },
-      scales: {
-        x: { grid: { color: 'rgba(30,45,74,0.6)' }, ticks: { callback: v => v.toFixed(0)+'%', font: tickFont }, border: { dash: [3,3] } },
-        y: { grid: { display: false }, ticks: { font: { size: 9, family: 'Inter' } } }
-      }
-    }
-  });
-}
-
-function setGrowthYear(yearMode, btn) {
-  document.querySelectorAll('#s-growth .toggle-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  buildGrowthChart(yearMode);
-}
-
-function buildGrowthLine() {
-  const s = getSeries(ALL_ID);
-  const momVals = s.map((v, i) => {
-    if (i < 12 || v === null || s[i-12] === null) return null;
-    return (v - s[i-12]) / s[i-12] * 100;
-  });
-  const ctx = document.getElementById('chart-growth-line').getContext('2d');
-  growthLineChart = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: dates,
-      datasets: [{
-        label: 'YoY Growth — All Industries',
-        data: momVals,
-        backgroundColor: momVals.map(v => v === null ? 'transparent' : v >= 0 ? alpha('#10b981',0.65) : alpha('#f43f5e',0.65)),
-        borderColor: momVals.map(v => v === null ? 'transparent' : v >= 0 ? '#10b981' : '#f43f5e'),
-        borderWidth: 0.5
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' YoY: ' + fmtPct(c.raw) } } },
-      scales: {
-        x: { grid: { color: 'rgba(30,45,74,0.4)' }, ticks: { maxTicksLimit: 14, font: tickFont } },
-        y: { grid: { color: 'rgba(30,45,74,0.6)' }, ticks: { callback: v => v.toFixed(0)+'%', font: tickFont } }
-      }
-    }
-  });
-}
-</script>
-<script>
-// ═══════════════════════════════════════════════════════════════════
-// SECTION 5: KEY SECTORS
-// ═══════════════════════════════════════════════════════════════════
-
-// ICT
-let ictChart = null;
-const ICT_ID   = hier.find(h => h.code === '[T013]')?.id;
-const ICT_MFG  = hier.find(h => h.code === '[T014]')?.id;
-const ICT_SVC  = hier.find(h => h.code === '[T015]')?.id;
-
-function buildICT(mode) {
-  const ctx = document.getElementById('chart-ict').getContext('2d');
-  if (ictChart) ictChart.destroy();
-  if (mode === 'total') {
-    const s = getSeries(ICT_ID);
-    const grad = makeGradient(ctx, '#8b5cf6', 240);
-    ictChart = new Chart(ctx, {
-      type: 'line',
-      data: { labels: dates, datasets: [{ label: 'ICT Sector Total', data: s, borderColor: '#8b5cf6', backgroundColor: grad, fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3 }] },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + fmtM(c.raw) } } },
-        scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => fmtM(v), font: tickFont } } }
-      }
-    });
-  } else {
-    const mfg = getSeries(ICT_MFG);
-    const svc = getSeries(ICT_SVC);
-    ictChart = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: dates,
-        datasets: [
-          { label: 'ICT Manufacturing', data: mfg, borderColor: '#8b5cf6', backgroundColor: alpha('#8b5cf6',0.1), fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3 },
-          { label: 'ICT Services', data: svc, borderColor: '#06b6d4', backgroundColor: alpha('#06b6d4',0.1), fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3 }
-        ]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: { legend: { labels: { font: { size: 9 }, boxWidth: 10 } }, tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmtM(c.raw) } } },
-        scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => fmtM(v), font: tickFont } } }
-      }
-    });
-  }
-}
-
-function setICTMode(mode, btn) {
-  document.querySelectorAll('#chart-ict').forEach(() => {});
-  const parent = document.getElementById('chart-ict').closest('.card').querySelectorAll('.toggle-btn');
-  parent.forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  buildICT(mode);
-}
-
-// ENERGY
-let energyChart = null;
-const ENERGY_ID   = hier.find(h => h.code === '[T016]')?.id;
-const OIL_GAS_ID  = hier.find(h => h.code === '[211]')?.id;
-const PIPELINE_ID = hier.find(h => h.code === '[486]')?.id;
-const UTILITY_ID  = hier.find(h => h.code === '[22]')?.id;
-
-function buildEnergy(mode) {
-  const ctx = document.getElementById('chart-energy').getContext('2d');
-  if (energyChart) energyChart.destroy();
-  if (mode === 'sector') {
-    const s = getSeries(ENERGY_ID);
-    const grad = makeGradient(ctx, '#f59e0b', 240);
-    energyChart = new Chart(ctx, {
-      type: 'line',
-      data: { labels: dates, datasets: [{ label: 'Energy Sector Total', data: s, borderColor: '#f59e0b', backgroundColor: grad, fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3 }] },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + fmtM(c.raw) } } },
-        scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => fmtM(v), font: tickFont } } }
-      }
-    });
-  } else {
-    const og = getSeries(OIL_GAS_ID);
-    const pl = getSeries(PIPELINE_ID);
-    const ut = getSeries(UTILITY_ID);
-    energyChart = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: dates,
-        datasets: [
-          { label: 'Oil & Gas Extraction', data: og, borderColor: '#f59e0b', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 0, tension: 0.3 },
-          { label: 'Pipeline Transportation', data: pl, borderColor: '#fb923c', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 0, tension: 0.3 },
-          { label: 'Utilities', data: ut, borderColor: '#fbbf24', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 0, tension: 0.3 }
-        ]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: { legend: { labels: { font: { size: 9 }, boxWidth: 10 } }, tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmtM(c.raw) } } },
-        scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => fmtM(v), font: tickFont } } }
-      }
-    });
-  }
-}
-
-function setEnergyMode(mode, btn) {
-  const parent = document.getElementById('chart-energy').closest('.card').querySelectorAll('.toggle-btn');
-  parent.forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  buildEnergy(mode);
-}
-
-// REAL ESTATE & FINANCE
-let refiChart = null;
-const FIN_ID = hier.find(h => h.code === '[52]')?.id;
-const RE_ID  = hier.find(h => h.code === '[53]')?.id;
-
-function buildREFI(mode) {
-  const ctx = document.getElementById('chart-refi').getContext('2d');
-  if (refiChart) refiChart.destroy();
-  const fi = getSeries(FIN_ID);
-  const re = getSeries(RE_ID);
-  let datasets = [];
-  if (mode === 'both' || mode === 'fi') datasets.push({ label: 'Finance & Insurance', data: fi, borderColor: '#10b981', backgroundColor: mode==='both'?alpha('#10b981',0.1):'transparent', fill: mode==='fi', borderWidth: 2, pointRadius: 0, tension: 0.3 });
-  if (mode === 'both' || mode === 're') datasets.push({ label: 'Real Estate & Leasing', data: re, borderColor: '#34d399', backgroundColor: mode==='both'?alpha('#34d399',0.1):'transparent', fill: mode==='re', borderWidth: 2, pointRadius: 0, tension: 0.3 });
-  refiChart = new Chart(ctx, {
-    type: 'line',
-    data: { labels: dates, datasets },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: { legend: { labels: { font: { size: 9 }, boxWidth: 10 } }, tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmtM(c.raw) } } },
-      scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => fmtM(v), font: tickFont } } }
-    }
-  });
-}
-
-function setREFIMode(mode, btn) {
-  const parent = document.getElementById('chart-refi').closest('.card').querySelectorAll('.toggle-btn');
-  parent.forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  buildREFI(mode);
-}
-
-// PUBLIC SECTOR
-let pubChart = null;
-const PUB_SECTOR_ID = hier.find(h => h.code === '[T018]')?.id;
-const PUB_ADMIN_ID  = hier.find(h => h.code === '[91]')?.id;
-const EDU_ID        = hier.find(h => h.code === '[61]')?.id;
-const HEALTH_ID     = hier.find(h => h.code === '[62]')?.id;
-
-function buildPublic(mode) {
-  const ctx = document.getElementById('chart-public').getContext('2d');
-  if (pubChart) pubChart.destroy();
-  const total = getSeries(ALL_ID);
-  const pub = getSeries(PUB_SECTOR_ID);
-
-  if (mode === 'share') {
-    const shareVals = pub.map((v,i) => total && total[i] ? v/total[i]*100 : null);
-    const grad = makeGradient(ctx, '#f43f5e', 240);
-    pubChart = new Chart(ctx, {
-      type: 'line',
-      data: { labels: dates, datasets: [{ label: 'Public Sector % of GDP', data: shareVals, borderColor: '#f43f5e', backgroundColor: grad, fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3 }] },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' Public: ' + c.raw?.toFixed(1) + '% of GDP' } } },
-        scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => v.toFixed(0)+'%', font: tickFont } } }
-      }
-    });
-  } else if (mode === 'level') {
-    const grad = makeGradient(ctx, '#f43f5e', 240);
-    pubChart = new Chart(ctx, {
-      type: 'line',
-      data: { labels: dates, datasets: [{ label: 'Public Sector GDP', data: pub, borderColor: '#f43f5e', backgroundColor: grad, fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3 }] },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + fmtM(c.raw) } } },
-        scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => fmtM(v), font: tickFont } } }
-      }
-    });
-  } else {
-    const pa = getSeries(PUB_ADMIN_ID);
-    const ed = getSeries(EDU_ID);
-    const he = getSeries(HEALTH_ID);
-    pubChart = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: dates,
-        datasets: [
-          { label: 'Public Sector (aggregate)', data: pub, borderColor: '#f43f5e', borderWidth: 2, pointRadius: 0, tension: 0.3, backgroundColor: 'transparent' },
-          { label: 'Public Administration', data: pa, borderColor: '#fb7185', borderWidth: 1.5, pointRadius: 0, tension: 0.3, backgroundColor: 'transparent', borderDash: [4,2] },
-          { label: 'Education', data: ed, borderColor: '#fda4af', borderWidth: 1.5, pointRadius: 0, tension: 0.3, backgroundColor: 'transparent', borderDash: [4,2] },
-          { label: 'Health Care', data: he, borderColor: '#fecdd3', borderWidth: 1.5, pointRadius: 0, tension: 0.3, backgroundColor: 'transparent', borderDash: [4,2] }
-        ]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: { legend: { labels: { font: { size: 9 }, boxWidth: 10 } }, tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmtM(c.raw) } } },
-        scales: { ...baseScales, y: { ...baseScales.y, ticks: { callback: v => fmtM(v), font: tickFont } } }
-      }
-    });
-  }
-}
-
-function setPubMode(mode, btn) {
-  const parent = document.getElementById('chart-public').closest('.card').querySelectorAll('.toggle-btn');
-  parent.forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  buildPublic(mode);
-}
-
-// ═══════════════════════════════════════════════════════════════════
-// SECTION 6: COMPARISON (INDEXED)
-// ═══════════════════════════════════════════════════════════════════
-let compChart = null;
-let compBase = '1997';
-let compHidden = new Set();
-
-const COMP_SECTORS = [
-  { code: '[11]', label: 'Agriculture' },
-  { code: '[21]', label: 'Mining & Oil/Gas' },
-  { code: '[23]', label: 'Construction' },
-  { code: '[31-33]', label: 'Manufacturing' },
-  { code: '[41]', label: 'Wholesale Trade' },
-  { code: '[44-45]', label: 'Retail Trade' },
-  { code: '[51]', label: 'Information & Culture' },
-  { code: '[52]', label: 'Finance & Insurance' },
-  { code: '[53]', label: 'Real Estate' },
-  { code: '[54]', label: 'Professional & Scientific' },
-  { code: '[61]', label: 'Education' },
-  { code: '[62]', label: 'Health Care' },
-  { code: '[91]', label: 'Public Administration' }
-].map(s => ({ ...s, id: byCode[s.code]?.id })).filter(s => s.id);
-
-function getBaseVal(id, baseYear) {
-  // Average of base year
-  return getValForYear(id, baseYear + '-01' <= dates[0] ? String(parseInt(baseYear)+1) : baseYear) || getValForYear(id, baseYear);
-}
-
-function buildComparison() {
-  const ctx = document.getElementById('chart-comparison').getContext('2d');
-  if (compChart) compChart.destroy();
-
-  const baseYear = compBase;
-  const baseIdx = dates.findIndex(d => d.startsWith(baseYear));
-
-  const datasets = COMP_SECTORS.map((s, i) => {
-    const raw = getSeries(s.id);
-    if (!raw) return null;
-    const baseVal = raw[baseIdx] || raw.slice(baseIdx, baseIdx+12).find(v => v !== null);
-    if (!baseVal) return null;
-    const indexed = raw.map(v => v !== null ? v / baseVal * 100 : null);
-    return {
-      label: s.label,
-      data: indexed,
-      borderColor: PALETTE[i],
-      backgroundColor: 'transparent',
-      borderWidth: 1.5,
-      pointRadius: 0,
-      tension: 0.2,
-      hidden: compHidden.has(s.id)
-    };
-  }).filter(Boolean);
-
-  compChart = new Chart(ctx, {
-    type: 'line',
-    data: { labels: dates, datasets },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + c.raw?.toFixed(0) } }
-      },
-      scales: {
-        x: { grid: { color: 'rgba(30,45,74,0.5)' }, ticks: { maxTicksLimit: 14, font: tickFont } },
-        y: { grid: { color: 'rgba(30,45,74,0.5)' }, ticks: { callback: v => v.toFixed(0), font: tickFont } }
-      }
-    }
-  });
-
-  // Build legend
-  const legEl = document.getElementById('comparison-legend');
-  legEl.innerHTML = COMP_SECTORS.map((s, i) => {
-    const hidden = compHidden.has(s.id);
-    return `<div class="legend-item ${hidden?'hidden':''}" id="leg-${s.id}" onclick="toggleCompSector(${s.id})">
-      <div class="legend-dot" style="background:${PALETTE[i]}"></div>
-      <span>${s.label}</span>
-    </div>`;
-  }).join('');
-}
-
-function toggleCompSector(id) {
-  if (compHidden.has(id)) compHidden.delete(id); else compHidden.add(id);
-  buildComparison();
-}
-
-function setIndexBase(year, btn) {
-  compBase = year;
-  document.querySelectorAll('#index-base-toggle .toggle-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  buildComparison();
-}
-
-// ═══════════════════════════════════════════════════════════════════
-// SECTION 6b: SHOCK COMPARISON
-// ═══════════════════════════════════════════════════════════════════
-let shockChart = null;
-
-function buildShockChart() {
-  // GFC: peak ~2008-09, trough ~2009-05
-  // COVID: peak ~2020-01, trough ~2020-04
-  function getPeakTrough(id, peakDate, troughDate) {
-    const pi = dates.indexOf(peakDate);
-    const ti = dates.indexOf(troughDate);
-    if (pi < 0 || ti < 0) return null;
-    const s = getSeries(id);
-    if (!s) return null;
-    const peak = s[pi]; const trough = s[ti];
-    if (!peak || !trough) return null;
-    return (trough - peak) / peak * 100;
-  }
-
-  const sectors = COMP_SECTORS;
-  const gfcDrops = sectors.map(s => getPeakTrough(s.id, '2008-10', '2009-06'));
-  const covidDrops = sectors.map(s => getPeakTrough(s.id, '2020-01', '2020-04'));
-
-  const ctx = document.getElementById('chart-shocks').getContext('2d');
-  if (shockChart) shockChart.destroy();
-  shockChart = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: sectors.map(s => s.label),
-      datasets: [
-        {
-          label: 'GFC 2008-09 (Peak to Trough)',
-          data: gfcDrops,
-          backgroundColor: alpha('#f43f5e', 0.65),
-          borderColor: '#f43f5e',
-          borderWidth: 1,
-          borderRadius: 3
-        },
-        {
-          label: 'COVID-19 2020 (Peak to Trough)',
-          data: covidDrops,
-          backgroundColor: alpha('#f59e0b', 0.65),
-          borderColor: '#f59e0b',
-          borderWidth: 1,
-          borderRadius: 3
-        }
-      ]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: {
-        legend: { labels: { font: { size: 10 }, boxWidth: 12, color: '#94a3b8' } },
-        tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmtPct(c.raw) } }
-      },
-      scales: {
-        x: { grid: { display: false }, ticks: { font: { size: 9, family: 'Inter' } } },
-        y: { grid: { color: 'rgba(30,45,74,0.6)' }, ticks: { callback: v => v.toFixed(0)+'%', font: tickFont } }
-      }
-    }
-  });
-}
-
-// ═══════════════════════════════════════════════════════════════════
-// NAV SCROLL
-// ═══════════════════════════════════════════════════════════════════
-function scrollTo(selector) {
-  document.querySelector(selector)?.scrollIntoView({ behavior: 'smooth' });
-}
-
-// ═══════════════════════════════════════════════════════════════════
-// INIT — BUILD ALL CHARTS
-// ═══════════════════════════════════════════════════════════════════
-window.addEventListener('DOMContentLoaded', () => {
-  buildOverview();
-  buildGoodsServices();
-  buildServicesShare();
-  updateDonut(2025);
-  populateExplorerSelect();
-  buildGrowthChart('latest');
-  buildGrowthLine();
-  buildICT('total');
-  buildEnergy('sector');
-  buildREFI('both');
-  buildPublic('share');
-  buildComparison();
-  buildShockChart();
-
-  // Active nav highlight on scroll
-  const sections = document.querySelectorAll('.section');
-  const tabs = document.querySelectorAll('.nav-tab');
-  const observer = new IntersectionObserver(entries => {
-    entries.forEach(e => {
-      if (e.isIntersecting) {
-        tabs.forEach(t => t.classList.remove('active'));
-        const idx = [...sections].indexOf(e.target);
-        if (tabs[idx]) tabs[idx].classList.add('active');
-      }
-    });
-  }, { threshold: 0.2 });
-  sections.forEach(s => observer.observe(s));
 });
+
+// Node IDs
+const ALL_ID=byCode['[T001]']?.id, GOODS_ID=byCode['[T002]']?.id, SERV_ID=byCode['[T003]']?.id;
+const ICT_ID=byCode['[T013]']?.id, ICT_MFG=byCode['[T014]']?.id, ICT_SVC=byCode['[T015]']?.id;
+const ENERGY_ID=byCode['[T016]']?.id, PUB_ID=byCode['[T018]']?.id;
+const FIN_ID=byCode['[52]']?.id, RE_ID=byCode['[53]']?.id;
+const OILGAS_ID=byCode['[211]']?.id, PIPE_ID=byCode['[486]']?.id, UTIL_ID=byCode['[22]']?.id;
+const PADM_ID=byCode['[91]']?.id, EDU_ID=byCode['[61]']?.id, HLT_ID=byCode['[62]']?.id;
+
+const MAJOR_SECTORS=[
+  {code:'[11]',label:'Agriculture & Forestry'},
+  {code:'[21]',label:'Mining, Oil & Gas'},
+  {code:'[22]',label:'Utilities'},
+  {code:'[23]',label:'Construction'},
+  {code:'[31-33]',label:'Manufacturing'},
+  {code:'[41]',label:'Wholesale Trade'},
+  {code:'[44-45]',label:'Retail Trade'},
+  {code:'[48-49]',label:'Transportation'},
+  {code:'[51]',label:'Information & Culture'},
+  {code:'[52]',label:'Finance & Insurance'},
+  {code:'[53]',label:'Real Estate'},
+  {code:'[54]',label:'Professional & Scientific'},
+  {code:'[56]',label:'Admin & Support'},
+  {code:'[61]',label:'Education'},
+  {code:'[62]',label:'Health Care'},
+  {code:'[72]',label:'Accommodation & Food'},
+  {code:'[91]',label:'Public Administration'},
+].map(s=>({...s,id:byCode[s.code]?.id})).filter(s=>s.id&&getSeries(s.id));
+
+﻿// ── SECTION 1: OVERVIEW ──────────────────────────────────────────
+let overviewChart=null, overviewMode='level';
+function buildKPIs(){
+  const s=getSeries(ALL_ID); if(!s) return;
+  const pairs=s.map((v,i)=>({v,d:dates[i]})).filter(p=>p.v!==null); if(!pairs.length) return;
+  const latest=pairs[pairs.length-1], peak=pairs.reduce((a,b)=>b.v>a.v?b:a), first=pairs[0];
+  const yoy=getYoY(ALL_ID);
+  const yrs=(new Date(latest.d)-new Date(first.d))/(365.25*86400000);
+  const cagr=yrs>0?(Math.pow(latest.v/first.v,1/yrs)-1)*100:0;
+  document.getElementById('kpi-latest').textContent=fmtM(latest.v);
+  const yEl=document.getElementById('kpi-yoy'); yEl.textContent=fmtPct(yoy)+' YoY'; yEl.className='kpi-change '+(yoy>=0?'pos':'neg');
+  document.getElementById('kpi-peak').textContent=fmtM(peak.v);
+  document.getElementById('kpi-peak-date').textContent=peak.d;
+  document.getElementById('kpi-growth').textContent=fmtPct((latest.v/first.v-1)*100);
+  document.getElementById('kpi-cagr').textContent='+'+cagr.toFixed(1)+'% / yr';
+}
+function buildOverview(){
+  buildKPIs();
+  const s=getSeries(ALL_ID); if(!s) return;
+  const vals=overviewMode==='level'?s:(() =>{const base=s.find(v=>v!==null)||1;return s.map(v=>v!==null?v/base*100:null);})();
+  const ctx=document.getElementById('chart-overview').getContext('2d');
+  if(overviewChart) overviewChart.destroy();
+  const g=mkGrad(ctx,'#3b82f6',380);
+  overviewChart=new Chart(ctx,{type:'line',data:{labels:dates,datasets:[{
+    label:overviewMode==='level'?'GDP All Industries ($M)':'GDP Index (1997=100)',
+    data:vals,borderColor:'#3b82f6',backgroundColor:g,fill:true,borderWidth:2,pointRadius:0,tension:0.3
+  }]},options:{...bO,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>overviewMode==='level'?' '+fmtM(c.raw):' Index: '+c.raw?.toFixed(1)}}},
+    scales:{x:bX,y:{...bY,ticks:{...bY.ticks,callback:v=>overviewMode==='level'?fmtM(v):v.toFixed(0)}}}}});
+}
+function setOverviewMode(mode,btn){
+  overviewMode=mode;
+  document.querySelectorAll('#overview-toggle .toggle-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); buildOverview();
+}
+
+// ── SECTION 2: GOODS VS SERVICES ─────────────────────────────────
+let gsChart=null, ssChart=null, gsMode='stacked';
+function buildGoodsServices(){
+  const gs=getSeries(GOODS_ID), ss=getSeries(SERV_ID);
+  const ctx=document.getElementById('chart-goods-services').getContext('2d');
+  if(gsChart) gsChart.destroy();
+  if(!gs||!ss) return;
+  if(gsMode==='share'){
+    const al=getSeries(ALL_ID)||[];
+    const gP=gs.map((g,i)=>al[i]?g/al[i]*100:null), sP=ss.map((s,i)=>al[i]?s/al[i]*100:null);
+    gsChart=new Chart(ctx,{type:'line',data:{labels:dates,datasets:[
+      {label:'Goods %',data:gP,borderColor:'#f59e0b',backgroundColor:rgba('#f59e0b',0.15),fill:true,borderWidth:2,pointRadius:0,tension:0.3},
+      {label:'Services %',data:sP,borderColor:'#06b6d4',backgroundColor:rgba('#06b6d4',0.15),fill:true,borderWidth:2,pointRadius:0,tension:0.3}
+    ]},options:{...bO,plugins:{legend:{labels:{font:{size:10},boxWidth:12}},tooltip:{callbacks:{label:c=>' '+c.raw?.toFixed(1)+'% of GDP'}}},scales:{x:bX,y:{...bY,ticks:{callback:v=>v.toFixed(0)+'%',font:tF}}}}});
+  } else {
+    const gG=mkGrad(ctx,'#f59e0b',300), sG=mkGrad(ctx,'#06b6d4',300);
+    gsChart=new Chart(ctx,{type:'line',data:{labels:dates,datasets:[
+      {label:'Goods-producing',data:gs,borderColor:'#f59e0b',backgroundColor:gsMode==='stacked'?gG:'transparent',fill:gsMode==='stacked',borderWidth:2,pointRadius:0,tension:0.3},
+      {label:'Services-producing',data:ss,borderColor:'#06b6d4',backgroundColor:gsMode==='stacked'?sG:'transparent',fill:gsMode==='stacked',borderWidth:2,pointRadius:0,tension:0.3}
+    ]},options:{...bO,plugins:{legend:{labels:{font:{size:10},boxWidth:12}},tooltip:{callbacks:{label:c=>' '+fmtM(c.raw)}}},scales:{x:bX,y:{...bY,ticks:{callback:v=>fmtM(v),font:tF}}}}});
+  }
+}
+function buildServicesShare(){
+  const gs=getSeries(GOODS_ID), ss=getSeries(SERV_ID);
+  if(!gs||!ss) return;
+  const ctx=document.getElementById('chart-services-share').getContext('2d');
+  if(ssChart) ssChart.destroy();
+  const sShare=ss.map((s,i)=>{const t=(gs[i]||0)+(ss[i]||0);return t?s/t*100:null;});
+  const g=mkGrad(ctx,'#06b6d4',300);
+  ssChart=new Chart(ctx,{type:'line',data:{labels:dates,datasets:[{label:'Services % of (G+S)',data:sShare,borderColor:'#06b6d4',backgroundColor:g,fill:true,borderWidth:2,pointRadius:0,tension:0.4}]},
+    options:{...bO,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' Services share: '+c.raw?.toFixed(1)+'%'}}},scales:{x:bX,y:{...bY,min:60,max:82,ticks:{callback:v=>v+'%',font:tF}}}}});
+}
+function setGoodsMode(mode,btn){ gsMode=mode; document.querySelectorAll('#gs-btns .toggle-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); buildGoodsServices(); }
+
+// ── DONUT ─────────────────────────────────────────────────────────
+let donutChart=null;
+function updateDonut(year){
+  document.getElementById('donut-year-val').textContent=year;
+  document.getElementById('rank-year-label').textContent=year;
+  const vals=MAJOR_SECTORS.map(s=>getValForYear(s.id,String(year)));
+  const total=vals.reduce((a,b)=>a+(b||0),0);
+  if(!donutChart){
+    const ctx=document.getElementById('chart-donut').getContext('2d');
+    donutChart=new Chart(ctx,{type:'doughnut',data:{labels:MAJOR_SECTORS.map(s=>s.label),datasets:[{data:vals,backgroundColor:PALETTE,borderColor:'#0a0d14',borderWidth:2,hoverOffset:8}]},
+      options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'right',labels:{font:{size:9},boxWidth:10,padding:6,color:'#94a3b8'}},tooltip:{callbacks:{label:c=>' '+c.label+': '+(c.raw/total*100).toFixed(1)+'% ('+fmtM(c.raw)+')'}}}}});
+  } else { donutChart.data.datasets[0].data=vals; donutChart.update('active'); }
+  const ranked=[...MAJOR_SECTORS.map((s,i)=>({label:s.label,val:vals[i]||0,color:PALETTE[i%PALETTE.length]}))].sort((a,b)=>b.val-a.val);
+  const maxV=ranked[0]?.val||1;
+  document.getElementById('sector-rankings').innerHTML=ranked.map((r,i)=>
+    `<div style="display:flex;align-items:center;gap:.5rem"><span style="font-size:.7rem;color:var(--text3);width:16px;text-align:right">${i+1}</span><div style="flex:1"><div style="display:flex;justify-content:space-between;margin-bottom:2px"><span style="font-size:.72rem;color:var(--text2)">${r.label}</span><span style="font-size:.72rem;color:var(--text3)">${total?(r.val/total*100).toFixed(1):'0'}%</span></div><div style="height:4px;background:var(--border);border-radius:2px"><div style="height:4px;width:${(r.val/maxV*100).toFixed(0)}%;background:${r.color};border-radius:2px;transition:width .4s"></div></div></div></div>`
+  ).join('');
+}
+
+﻿// ── SECTION 3: EXPLORER ───────────────────────────────────────────
+let explorerChart=null, explorerMode='trend';
+function populateExplorerSelect(){
+  const sel=document.getElementById('explorer-select'); sel.innerHTML='';
+  const visited=new Set();
+  function addOpts(parentId,depth){
+    const kids=(childMap[parentId]||[]).slice().sort((a,b)=>a.name.localeCompare(b.name));
+    for(const k of kids){
+      if(visited.has(k.id)) continue; visited.add(k.id);
+      const o=document.createElement('option'); o.value=k.id;
+      o.textContent='\u00a0'.repeat(depth*2)+k.name+' '+k.code; sel.appendChild(o);
+      addOpts(k.id,depth+1);
+    }
+  }
+  const roots=hier.filter(h=>h.parentId===null);
+  for(const r of roots){
+    const o=document.createElement('option'); o.value=r.id; o.textContent=r.name+' '+r.code; sel.appendChild(o);
+    visited.add(r.id); addOpts(r.id,1);
+  }
+  if(ALL_ID){ sel.value=ALL_ID; explorerLoad(ALL_ID); }
+}
+function explorerLoad(idRaw){
+  const id=parseInt(idRaw); const node=byId[id]; if(!node) return;
+  const crumbs=[]; let cur=node; let safety=0;
+  while(cur&&safety++<20){ crumbs.unshift(cur); cur=cur.parentId!=null?byId[cur.parentId]:null; }
+  document.getElementById('explorer-breadcrumb').innerHTML=crumbs.map((c,i)=>
+    i===crumbs.length-1?`<span class="bc-current">${c.name}</span>`:
+    `<span class="bc-item" onclick="explorerLoad(${c.id})">${c.name}</span><span class="bc-sep">/</span>`
+  ).join('');
+  const latV=getLatestVal(id), totV=getLatestVal(ALL_ID), yoy=getYoY(id);
+  const share=latV&&totV?latV/totV*100:null;
+  const kids=childMap[id]||[];
+  document.getElementById('explorer-meta').style.display='flex';
+  document.getElementById('em-code').textContent=node.code;
+  document.getElementById('em-latest').textContent=fmtM(latV);
+  document.getElementById('em-share').textContent=share?share.toFixed(2)+'%':'--';
+  const yEl=document.getElementById('em-yoy'); yEl.textContent=fmtPct(yoy); yEl.style.color=yoy==null?'var(--text3)':yoy>=0?'var(--accent5)':'var(--accent6)';
+  document.getElementById('em-children').textContent=kids.length||'None (leaf)';
+  document.getElementById('explorer-chips').innerHTML=kids.map((k,i)=>{
+    const c=PALETTE[i%PALETTE.length]; const kv=getLatestVal(k.id);
+    const kp=latV&&kv?(kv/latV*100).toFixed(0)+'%':'';
+    return `<button class="child-chip" style="border-color:${c};color:${c}" onclick="explorerLoad(${k.id})">${k.name.split(' ').slice(0,4).join(' ')}${kp?' ('+kp+')':''}</button>`;
+  }).join('');
+  explorerDraw(id);
+}
+function explorerDraw(id){
+  const rng=document.getElementById('explorer-range').value;
+  let st=0,en=dates.length-1;
+  if(rng==='10'){const d=new Date();d.setFullYear(d.getFullYear()-10);st=Math.max(0,dates.findIndex(x=>x>=d.toISOString().slice(0,7)));}
+  if(rng==='5') {const d=new Date();d.setFullYear(d.getFullYear()-5); st=Math.max(0,dates.findIndex(x=>x>=d.toISOString().slice(0,7)));}
+  if(rng==='20'){st=dates.findIndex(x=>x>='2000-01');en=dates.findIndex(x=>x>='2021-01');}
+  const slD=dates.slice(st,en+1);
+  const kids=childMap[id]||[];
+  const ctx=document.getElementById('chart-explorer').getContext('2d');
+  if(explorerChart) explorerChart.destroy();
+  if(explorerMode==='trend'||!kids.length){
+    const s=getSeries(id); const vals=s?s.slice(st,en+1):new Array(slD.length).fill(null);
+    const g=mkGrad(ctx,'#8b5cf6',340);
+    explorerChart=new Chart(ctx,{type:'line',data:{labels:slD,datasets:[{label:node?.name||'Industry',data:vals,borderColor:'#8b5cf6',backgroundColor:g,fill:true,borderWidth:2,pointRadius:0,tension:0.3}]},
+      options:{...bO,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+fmtM(c.raw)}}},scales:{x:bX,y:{...bY,ticks:{callback:v=>fmtM(v),font:tF}}}}});
+  } else if(explorerMode==='stacked'){
+    const ds=kids.map((k,i)=>{const s=getSeries(k.id);return{label:k.name,data:s?s.slice(st,en+1):new Array(slD.length).fill(null),backgroundColor:rgba(PALETTE[i%PALETTE.length],0.7),borderColor:PALETTE[i%PALETTE.length],borderWidth:1,fill:true};});
+    explorerChart=new Chart(ctx,{type:'bar',data:{labels:slD,datasets:ds},options:{...bO,plugins:{legend:{labels:{font:{size:9},boxWidth:10}}},scales:{x:{...bX,stacked:true},y:{...bY,stacked:true,ticks:{callback:v=>fmtM(v),font:tF}}}}});
+  } else {
+    const tot=getSeries(id)||[];
+    const ds=kids.map((k,i)=>{const s=getSeries(k.id); const sv=(s?s.slice(st,en+1):new Array(slD.length).fill(null)).map((v,j)=>{const t=tot[st+j];return v&&t?v/t*100:null;}); return{label:k.name,data:sv,backgroundColor:rgba(PALETTE[i%PALETTE.length],0.75),borderColor:PALETTE[i%PALETTE.length],borderWidth:1};});
+    explorerChart=new Chart(ctx,{type:'bar',data:{labels:slD,datasets:ds},options:{...bO,plugins:{legend:{labels:{font:{size:9},boxWidth:10}}},scales:{x:{...bX,stacked:true},y:{...bY,stacked:true,max:100,ticks:{callback:v=>v+'%',font:tF}}}}});
+  }
+}
+function setExplorerChart(mode,btn){
+  explorerMode=mode; document.querySelectorAll('#s-explorer .toggle-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+  explorerDraw(parseInt(document.getElementById('explorer-select').value));
+}
+function explorerSelectIndustry(v){ document.getElementById('explorer-select').value=v; explorerLoad(v); }
+function explorerRedraw(){ explorerDraw(parseInt(document.getElementById('explorer-select').value)); }
+
+// ── SECTION 4: GROWTH ────────────────────────────────────────────
+let growthChart=null, growthLineChart=null;
+function buildGrowthChart(ym){
+  const year=ym==='latest'?parseInt(dates[dates.length-1].slice(0,4)):parseInt(ym);
+  const data=MAJOR_SECTORS.map(s=>({label:s.label,val:getAnnualGrowth(s.id,year)})).filter(x=>x.val!==null).sort((a,b)=>b.val-a.val);
+  const ctx=document.getElementById('chart-growth').getContext('2d');
+  if(growthChart) growthChart.destroy();
+  growthChart=new Chart(ctx,{type:'bar',data:{labels:data.map(d=>d.label),datasets:[{label:'YoY Growth - '+year,data:data.map(d=>d.val),
+    backgroundColor:data.map(d=>d.val>=0?rgba('#10b981',.7):rgba('#f43f5e',.7)),
+    borderColor:data.map(d=>d.val>=0?'#10b981':'#f43f5e'),borderWidth:1,borderRadius:4}]},
+  options:{indexAxis:'y',...bO,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+fmtPct(c.raw)}}},
+    scales:{x:{...bX,ticks:{callback:v=>v.toFixed(0)+'%',font:tF}},y:{grid:{display:false},ticks:{font:{size:9,family:'Inter'}}}}}});
+}
+function setGrowthYear(y,btn){ document.querySelectorAll('#s-growth .toggle-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); buildGrowthChart(y); }
+function buildGrowthLine(){
+  const s=getSeries(ALL_ID); if(!s) return;
+  const vals=s.map((v,i)=>i<12||v===null||s[i-12]===null?null:(v-s[i-12])/s[i-12]*100);
+  const ctx=document.getElementById('chart-growth-line').getContext('2d');
+  if(growthLineChart) growthLineChart.destroy();
+  growthLineChart=new Chart(ctx,{type:'bar',data:{labels:dates,datasets:[{label:'YoY Growth',data:vals,
+    backgroundColor:vals.map(v=>v===null?'transparent':v>=0?rgba('#10b981',.6):rgba('#f43f5e',.6)),
+    borderColor:vals.map(v=>v===null?'transparent':v>=0?'#10b981':'#f43f5e'),borderWidth:0.5}]},
+  options:{...bO,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' YoY: '+fmtPct(c.raw)}}},scales:{x:bX,y:{...bY,ticks:{callback:v=>v.toFixed(0)+'%',font:tF}}}}});
+}
+
+﻿// ── SECTION 5: KEY SECTORS ───────────────────────────────────────
+let ictChart=null;
+function buildICT(mode){
+  const ctx=document.getElementById('chart-ict').getContext('2d');
+  if(ictChart) ictChart.destroy();
+  const s=getSeries(ICT_ID); if(!s){console.warn('No ICT data');return;}
+  if(mode==='total'){
+    const g=mkGrad(ctx,'#8b5cf6',240);
+    ictChart=new Chart(ctx,{type:'line',data:{labels:dates,datasets:[{label:'ICT Sector Total',data:s,borderColor:'#8b5cf6',backgroundColor:g,fill:true,borderWidth:2,pointRadius:0,tension:0.3}]},
+      options:{...bO,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+fmtM(c.raw)}}},scales:{x:bX,y:{...bY,ticks:{callback:v=>fmtM(v),font:tF}}}}});
+  } else {
+    const mfg=getSeries(ICT_MFG)||[], svc=getSeries(ICT_SVC)||[];
+    ictChart=new Chart(ctx,{type:'line',data:{labels:dates,datasets:[
+      {label:'ICT Manufacturing',data:mfg,borderColor:'#8b5cf6',backgroundColor:'transparent',borderWidth:2,pointRadius:0,tension:0.3},
+      {label:'ICT Services',data:svc,borderColor:'#06b6d4',backgroundColor:'transparent',borderWidth:2,pointRadius:0,tension:0.3}
+    ]},options:{...bO,plugins:{legend:{labels:{font:{size:9},boxWidth:10}},tooltip:{callbacks:{label:c=>' '+fmtM(c.raw)}}},scales:{x:bX,y:{...bY,ticks:{callback:v=>fmtM(v),font:tF}}}}});
+  }
+}
+function setICTMode(mode,btn){ document.querySelectorAll('#ict-btns .toggle-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); buildICT(mode); }
+
+let energyChart=null;
+function buildEnergy(mode){
+  const ctx=document.getElementById('chart-energy').getContext('2d');
+  if(energyChart) energyChart.destroy();
+  const s=getSeries(ENERGY_ID); if(!s){console.warn('No Energy data');return;}
+  if(mode==='sector'){
+    const g=mkGrad(ctx,'#f59e0b',240);
+    energyChart=new Chart(ctx,{type:'line',data:{labels:dates,datasets:[{label:'Energy Sector Total',data:s,borderColor:'#f59e0b',backgroundColor:g,fill:true,borderWidth:2,pointRadius:0,tension:0.3}]},
+      options:{...bO,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+fmtM(c.raw)}}},scales:{x:bX,y:{...bY,ticks:{callback:v=>fmtM(v),font:tF}}}}});
+  } else {
+    const og=getSeries(OILGAS_ID)||[], pl=getSeries(PIPE_ID)||[], ut=getSeries(UTIL_ID)||[];
+    energyChart=new Chart(ctx,{type:'line',data:{labels:dates,datasets:[
+      {label:'Oil & Gas Extraction',data:og,borderColor:'#f59e0b',backgroundColor:'transparent',borderWidth:2,pointRadius:0,tension:0.3},
+      {label:'Pipeline Transportation',data:pl,borderColor:'#fb923c',backgroundColor:'transparent',borderWidth:2,pointRadius:0,tension:0.3},
+      {label:'Utilities',data:ut,borderColor:'#fbbf24',backgroundColor:'transparent',borderWidth:2,pointRadius:0,tension:0.3}
+    ]},options:{...bO,plugins:{legend:{labels:{font:{size:9},boxWidth:10}},tooltip:{callbacks:{label:c=>' '+fmtM(c.raw)}}},scales:{x:bX,y:{...bY,ticks:{callback:v=>fmtM(v),font:tF}}}}});
+  }
+}
+function setEnergyMode(mode,btn){ document.querySelectorAll('#energy-btns .toggle-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); buildEnergy(mode); }
+
+let refiChart=null;
+function buildREFI(mode){
+  const ctx=document.getElementById('chart-refi').getContext('2d');
+  if(refiChart) refiChart.destroy();
+  const fi=getSeries(FIN_ID)||[], re=getSeries(RE_ID)||[];
+  const ds=[];
+  if(mode!=='re') ds.push({label:'Finance & Insurance',data:fi,borderColor:'#10b981',backgroundColor:mode==='fi'?rgba('#10b981',0.12):'transparent',fill:mode==='fi',borderWidth:2,pointRadius:0,tension:0.3});
+  if(mode!=='fi') ds.push({label:'Real Estate & Leasing',data:re,borderColor:'#34d399',backgroundColor:mode==='re'?rgba('#34d399',0.12):'transparent',fill:mode==='re',borderWidth:2,pointRadius:0,tension:0.3});
+  refiChart=new Chart(ctx,{type:'line',data:{labels:dates,datasets:ds},
+    options:{...bO,plugins:{legend:{labels:{font:{size:9},boxWidth:10}},tooltip:{callbacks:{label:c=>' '+fmtM(c.raw)}}},scales:{x:bX,y:{...bY,ticks:{callback:v=>fmtM(v),font:tF}}}}});
+}
+function setREFIMode(mode,btn){ document.querySelectorAll('#refi-btns .toggle-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); buildREFI(mode); }
+
+let pubChart=null;
+function buildPublic(mode){
+  const ctx=document.getElementById('chart-public').getContext('2d');
+  if(pubChart) pubChart.destroy();
+  const pub=getSeries(PUB_ID)||[], tot=getSeries(ALL_ID)||[];
+  if(mode==='share'){
+    const sv=pub.map((v,i)=>tot[i]&&v?v/tot[i]*100:null);
+    const g=mkGrad(ctx,'#f43f5e',240);
+    pubChart=new Chart(ctx,{type:'line',data:{labels:dates,datasets:[{label:'Public Sector % of GDP',data:sv,borderColor:'#f43f5e',backgroundColor:g,fill:true,borderWidth:2,pointRadius:0,tension:0.3}]},
+      options:{...bO,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.raw?.toFixed(1)+'% of GDP'}}},scales:{x:bX,y:{...bY,ticks:{callback:v=>v.toFixed(0)+'%',font:tF}}}}});
+  } else if(mode==='level'){
+    const g=mkGrad(ctx,'#f43f5e',240);
+    pubChart=new Chart(ctx,{type:'line',data:{labels:dates,datasets:[{label:'Public Sector GDP',data:pub,borderColor:'#f43f5e',backgroundColor:g,fill:true,borderWidth:2,pointRadius:0,tension:0.3}]},
+      options:{...bO,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+fmtM(c.raw)}}},scales:{x:bX,y:{...bY,ticks:{callback:v=>fmtM(v),font:tF}}}}});
+  } else {
+    const pa=getSeries(PADM_ID)||[], ed=getSeries(EDU_ID)||[], hl=getSeries(HLT_ID)||[];
+    pubChart=new Chart(ctx,{type:'line',data:{labels:dates,datasets:[
+      {label:'Public Sector (agg.)',data:pub,borderColor:'#f43f5e',backgroundColor:'transparent',borderWidth:2,pointRadius:0,tension:0.3},
+      {label:'Public Administration',data:pa,borderColor:'#fb7185',borderDash:[4,2],backgroundColor:'transparent',borderWidth:1.5,pointRadius:0,tension:0.3},
+      {label:'Education',data:ed,borderColor:'#fda4af',borderDash:[4,2],backgroundColor:'transparent',borderWidth:1.5,pointRadius:0,tension:0.3},
+      {label:'Health Care',data:hl,borderColor:'#fecdd3',borderDash:[4,2],backgroundColor:'transparent',borderWidth:1.5,pointRadius:0,tension:0.3}
+    ]},options:{...bO,plugins:{legend:{labels:{font:{size:9},boxWidth:10}},tooltip:{callbacks:{label:c=>' '+fmtM(c.raw)}}},scales:{x:bX,y:{...bY,ticks:{callback:v=>fmtM(v),font:tF}}}}});
+  }
+}
+function setPubMode(mode,btn){ document.querySelectorAll('#pub-btns .toggle-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); buildPublic(mode); }
+
+// ── SECTION 6: COMPARISON ────────────────────────────────────────
+let compChart=null, compBase='1997', compHidden=new Set();
+function buildComparison(){
+  const ctx=document.getElementById('chart-comparison').getContext('2d');
+  if(compChart) compChart.destroy();
+  const bi=dates.findIndex(d=>d.startsWith(compBase));
+  const ds=MAJOR_SECTORS.map((s,i)=>{
+    const raw=getSeries(s.id); if(!raw) return null;
+    const bv=raw.slice(bi,bi+12).find(v=>v!==null); if(!bv) return null;
+    return{label:s.label,data:raw.map(v=>v!==null?v/bv*100:null),borderColor:PALETTE[i%PALETTE.length],backgroundColor:'transparent',borderWidth:1.5,pointRadius:0,tension:0.2,hidden:compHidden.has(s.id)};
+  }).filter(Boolean);
+  compChart=new Chart(ctx,{type:'line',data:{labels:dates,datasets:ds},
+    options:{...bO,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+c.raw?.toFixed(0)}}},scales:{x:bX,y:{...bY,ticks:{callback:v=>v.toFixed(0),font:tF}}}}});
+  document.getElementById('comparison-legend').innerHTML=MAJOR_SECTORS.map((s,i)=>
+    `<div class="legend-item ${compHidden.has(s.id)?'hidden':''}" onclick="toggleComp(${s.id})"><div class="legend-dot" style="background:${PALETTE[i%PALETTE.length]}"></div><span>${s.label}</span></div>`
+  ).join('');
+}
+function toggleComp(id){ if(compHidden.has(id)) compHidden.delete(id); else compHidden.add(id); buildComparison(); }
+function setIndexBase(y,btn){ compBase=y; document.querySelectorAll('#index-base-toggle .toggle-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); buildComparison(); }
+
+// ── SHOCK CHART ───────────────────────────────────────────────────
+let shockChart=null;
+function buildShockChart(){
+  function drop(id,pd,td){ const si=dates.indexOf(pd),ti=dates.indexOf(td); if(si<0||ti<0)return null; const s=getSeries(id); if(!s)return null; const p=s[si],t=s[ti]; return(p&&t)?(t-p)/p*100:null; }
+  const gfc=MAJOR_SECTORS.map(s=>drop(s.id,'2008-10','2009-06'));
+  const cov=MAJOR_SECTORS.map(s=>drop(s.id,'2020-01','2020-04'));
+  const ctx=document.getElementById('chart-shocks').getContext('2d');
+  if(shockChart) shockChart.destroy();
+  shockChart=new Chart(ctx,{type:'bar',data:{labels:MAJOR_SECTORS.map(s=>s.label),datasets:[
+    {label:'GFC 2008-09',data:gfc,backgroundColor:rgba('#f43f5e',.65),borderColor:'#f43f5e',borderWidth:1,borderRadius:3},
+    {label:'COVID-19 2020',data:cov,backgroundColor:rgba('#f59e0b',.65),borderColor:'#f59e0b',borderWidth:1,borderRadius:3}
+  ]},options:{...bO,plugins:{legend:{labels:{font:{size:10},boxWidth:12,color:'#94a3b8'}},tooltip:{callbacks:{label:c=>' '+fmtPct(c.raw)}}},
+    scales:{x:{grid:{display:false},ticks:{font:{size:9,family:'Inter'}}},y:{...bY,ticks:{callback:v=>v.toFixed(0)+'%',font:tF}}}}});
+}
+
+// ── NAV ───────────────────────────────────────────────────────────
+function navScrollTo(sel){ document.querySelector(sel)?.scrollIntoView({behavior:'smooth'}); }
+
+// ── INIT ──────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded',()=>{
+  const tasks=[
+    ['Overview',        ()=>buildOverview()],
+    ['Goods/Services',  ()=>buildGoodsServices()],
+    ['Services share',  ()=>buildServicesShare()],
+    ['Donut',           ()=>updateDonut(2025)],
+    ['Explorer',        ()=>populateExplorerSelect()],
+    ['Growth bar',      ()=>buildGrowthChart('latest')],
+    ['Growth line',     ()=>buildGrowthLine()],
+    ['ICT',             ()=>buildICT('total')],
+    ['Energy',          ()=>buildEnergy('sector')],
+    ['REFI',            ()=>buildREFI('both')],
+    ['Public sector',   ()=>buildPublic('share')],
+    ['Comparison',      ()=>buildComparison()],
+    ['Shocks',          ()=>buildShockChart()],
+  ];
+  for(const [name,fn] of tasks){
+    try{ fn(); } catch(e){ console.error('CHART ERROR ['+name+']:', e.message); }
+  }
+  const sects=document.querySelectorAll('.section');
+  const tabs=document.querySelectorAll('.nav-tab');
+  new IntersectionObserver(entries=>{
+    entries.forEach(e=>{ if(e.isIntersecting){ tabs.forEach(t=>t.classList.remove('active')); const idx=[...sects].indexOf(e.target); if(tabs[idx]) tabs[idx].classList.add('active'); }});
+  },{threshold:0.2}).observe.apply(null,[...sects].map(s=>[s])[0]||[]);
+  sects.forEach(s=>new IntersectionObserver(entries=>{
+    if(entries[0]?.isIntersecting){ tabs.forEach(t=>t.classList.remove('active')); const idx=[...sects].indexOf(s); if(tabs[idx]) tabs[idx].classList.add('active'); }
+  },{threshold:0.3}).observe(s));
+});
+
 </script>
 </body>
 </html>
